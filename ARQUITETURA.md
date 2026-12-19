@@ -228,3 +228,10 @@ Cloudflare Pages → projeto → *Custom domains*. Depois, atualize a variável 
 - "Celebridades e Fofocas" mostra só notícias que citam famosos conhecidos (lista fixa mais os termos em alta no Google Trends e na Wikipédia). As demais continuam no feed geral.
 - Posts de redes sociais que aparecem no Google Notícias (Facebook, Instagram etc.) são descartados.
 - Páginas de fofoca do Instagram, como a Choquei, não têm API autorizada. Usamos os portais que cobrem os mesmos assuntos: Leo Dias (Metrópoles), Hugo Gloss, Quem, gshow, OFuxico, Contigo, Splash UOL, Terra, TV Foco e Notícias da TV.
+
+### Classificação por tema (atualizada)
+- Uma notícia só entra num tema quando o assunto aparece no texto (título vale 2 pontos, resumo 1, feed dedicado 1; mínimo 2). Notícias de sites de entretenimento só entram em temas como Economia ou Tecnologia com o termo no título e no resumo.
+- Brasil e Mundo são o noticiário geral: receitas, fofoca, esporte e afins ficam só nas suas categorias.
+- Descartados: ocorrências policiais e acidentes sem pessoa conhecida ou figura nacional, notícias regionais do g1, loterias, horóscopo, ofertas e listas de compras, episódios de podcast e sites fora da lista de veículos conhecidos (no caso do Google Notícias).
+- Duplicadas: além de títulos parecidos, junta matérias do mesmo assunto com 3+ palavras relevantes em comum em 24 h e links de redirecionamento.
+- Cinema e Séries: Top 10 semanal oficial da Netflix Brasil (arquivo público) e filmes em alta no Apple TV Brasil (RSS público), além das buscas de estreias e lançamentos.

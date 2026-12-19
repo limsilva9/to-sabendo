@@ -4,7 +4,8 @@ import { formatDate } from '../lib/format';
 import type { MovieItem, Movies as MoviesData, NewsItem } from '../shared/types';
 import { NewsTile } from '../components/NewsCard';
 import { Shelf } from '../components/Shelf';
-import { ShelfSkeleton, Unavailable, UpdatedAt } from '../components/ui';
+import { MovieCharts } from '../components/Charts';
+import { ShelfSkeleton, UpdatedAt } from '../components/ui';
 
 function Poster({ m }: { m: MovieItem }) {
   return (
@@ -37,7 +38,8 @@ export default function Movies() {
         <div className="mt-3"><UpdatedAt /></div>
       </header>
 
-      {data && !data.ok && <Unavailable title="Estreias e lançamentos indisponíveis" message={data.message ?? 'Integração indisponível.'} />}
+      <MovieCharts data={data} />
+      <NewsShelf slug="cinema-series" title="Estreias, lançamentos e notícias" />
 
       {data?.ok && (
         <>
@@ -48,7 +50,6 @@ export default function Movies() {
         </>
       )}
 
-      <NewsShelf slug="cinema-series" title="Notícias de cinema e séries" />
       <NewsShelf slug="reality-shows" title="Reality shows" />
       <NewsShelf slug="musica" title="Música e festivais" />
     </div>

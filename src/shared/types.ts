@@ -89,10 +89,33 @@ export interface MovieItem {
   url: string;
 }
 
+export interface ChartItem {
+  rank: number;
+  title: string;
+  subtitle?: string;
+  weeks?: number;
+  image?: string;
+  url?: string;
+  summary?: string;
+}
+
+export interface Chart {
+  ok: boolean;
+  message?: string;
+  updated?: string;
+  source: string;
+  sourceUrl: string;
+  items: ChartItem[];
+}
+
 export interface Movies {
   generatedAt: string;
   ok: boolean;
   message?: string;
+  netflixFetchedAt?: string;
+  netflixFilms?: Chart;
+  netflixTV?: Chart;
+  appleMovies?: Chart;
   nowPlaying: MovieItem[];
   upcoming: MovieItem[];
   trending: MovieItem[];

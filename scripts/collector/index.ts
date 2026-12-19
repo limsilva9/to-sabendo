@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CATEGORIES } from '../../src/shared/categories';
-import type { Market, Meta, NewsItem, SourceStatus } from '../../src/shared/types';
+import type { Market, Meta, Movies, NewsItem, SourceStatus } from '../../src/shared/types';
 import { classify } from './classify';
 import { dedupe } from './dedupe';
 import { FEEDS } from './feeds';
@@ -133,7 +133,7 @@ async function main() {
               sourceId: f.aggregator ? `${f.id}:${it.sourceName}` : f.id,
               via: f.aggregator ? 'Google Notícias' : undefined,
               publishedAt,
-              categories: classify(it.title, f.categories),
+              categories: classify(it.title, f.categories, it.summary),
               scope: f.scope,
               lang: f.lang ?? 'pt',
             });
@@ -151,7 +151,8 @@ async function main() {
 
   // 4) integrações extras
   const prevMarket = await readJson<Market>('market.json');
-  const [{ indicators, integrations }, trends, movies, market] = await Promise.all([collectIndicators(), collectTrends(), collectMovies(), collectMarket(prevMarket)]);
+  const prevMovies = await readJson<Movies>('movies.json');
+  const [{ indicators, integrations }, trends, movies, market] = await Promise.all([collectIndicators(), collectTrends(), collectMovies(prevMovies ?? undefined), collectMarket(prevMarket)]);
   integrations.b3 = { ok: market.ok, message: market.ok ? `Cotações oficiais da B3 — fechamento de ${market.refDate}` : market.message ?? 'B3 indisponível', updatedAt: market.generatedAt };
   integrations.googleTrends = { ok: trends.googleTrends.ok, message: trends.googleTrends.message ?? 'Buscas em alta no Brasil (Google Trends RSS)', updatedAt: trends.generatedAt };
   integrations.wikipedia = { ok: trends.wikipedia.ok, message: trends.wikipedia.message ?? 'Mais lidos da Wikipédia em português', updatedAt: trends.generatedAt };
@@ -163,9 +164,18 @@ async function main() {
   const { items: unique, removed } = dedupe(merged);
   unique.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const fame = buildFameMatcher([...trends.googleTrends.items.map((t) => t.title), ...trends.wikipedia.items.slice(0, 30).map((w) => w.title)]);
-  const rel = relevanceFilter(unique, fame);
+  // reclassifica tudo (inclusive o histórico) com as regras atuais
+  const feedCats = new Map(FEEDS.map((f) => [f.id, f.categories]));
+  for (const it of unique) {
+    const cats = feedCats.get(it.sourceId.split(':')[0]) ?? it.categories.filter((c) => c === 'brasil' || c === 'mundo');
+    it.categories = classify(it.title, cats, it.summary);
+    if (!it.categories.length) it.categories = [it.scope === 'mundo' ? 'mundo' : 'brasil'];
+  }
+  // descarta itens de fontes que saíram da lista
+  const known = unique.filter((it) => feedCats.has(it.sourceId.split(':')[0]));
+  const rel = relevanceFilter(known, fame);
   const gossipOut = tightenGossip(rel.kept, fame);
-  console.log(`Relevância: ${rel.droppedCrime} ocorrências policiais comuns removidas · ${rel.droppedSocial} posts de redes sociais removidos · ${gossipOut} itens sem famosos fora de Celebridades`);
+  console.log(`Relevância: ${rel.droppedCrime} ocorrências policiais removidas · ${rel.droppedLocal} locais/sites fora da lista · ${rel.droppedJunk} loterias/ofertas/podcasts · ${rel.droppedSocial} posts de redes sociais · ${gossipOut} itens sem famosos fora de Celebridades`);
   const all = rel.kept.slice(0, MAX_TOTAL);
   const img = await enrichImages(all);
   console.log(`Capas: ${img.found} encontradas em ${img.tried} páginas consultadas · sem imagem: ${all.filter((x) => !x.image).length}`);

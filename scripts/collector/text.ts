@@ -45,6 +45,9 @@ export function titleTokens(title: string): Set<string> {
 }
 
 export function canonicalUrl(u: string): string {
+  // links de redirecionamento (ex.: redir.folha.com.br/.../*https://...) → endereço final
+  const star = u.indexOf('/*http');
+  if (star > 0) u = u.slice(star + 2);
   try {
     const url = new URL(u);
     url.hash = '';

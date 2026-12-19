@@ -11,6 +11,8 @@ import { NewsRow, NewsTile, Thumb } from '../components/NewsCard';
 import { Shelf } from '../components/Shelf';
 import { briefSummary } from '../components/Preview';
 import { timeAgo } from '../lib/format';
+import { MovieCharts } from '../components/Charts';
+import type { Movies } from '../shared/types';
 import { DataError, EmptyState, ScopeTabs, Skeleton, UpdatedAt, useScoped } from '../components/ui';
 
 export function groupByDay(items: NewsItem[]) {
@@ -84,6 +86,7 @@ export default function Category() {
   const player = usePlayer();
   const { data, loading, error } = useJson<NewsItem[]>(c ? `categories/${slug}.json` : null);
   const items = useScoped(data);
+  const movies = useJson<Movies>(slug === 'cinema-series' ? 'movies.json' : null);
   const [view, setView] = useState<'shelves' | 'list'>(() => (localStorage.getItem('ts:catView') as 'list') ?? 'shelves');
   const chooseView = (v: 'shelves' | 'list') => { setView(v); localStorage.setItem('ts:catView', v); };
 
@@ -148,6 +151,7 @@ export default function Category() {
       {view === 'list' && <ChronoList items={items} />}
       {view === 'shelves' && rows && (
         <div className="space-y-10">
+          {slug === 'cinema-series' && <MovieCharts data={movies.data} />}
           {rows.trending.length > 0 && (
             <Shelf title="🔥 Mais repercutidas" subtitle="Notícias que vários veículos estão dando" size="lg">
               {rows.trending.map((i) => <NewsTile key={i.id} item={i} size="lg" />)}

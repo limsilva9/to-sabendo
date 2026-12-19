@@ -4,10 +4,20 @@ import { canonicalUrl, titleTokens } from './text';
 const WINDOW_MS = 48 * 60 * 60 * 1000;
 const SIMILARITY = 0.6;
 
-function jaccard(a: Set<string>, b: Set<string>) {
+/**
+ * Mesma notícia? Três critérios, todos sobre palavras relevantes do título:
+ * - Jaccard ≥ 0,6 entre veículos diferentes (títulos parecidos);
+ * - Jaccard ≥ 0,85 no mesmo veículo (mesma matéria repetida em feeds diferentes);
+ * - em até 24 h, 3+ palavras em comum cobrindo metade do título menor
+ *   (ex.: "Bradesco escolhe Glüher… saída de Trabuco" × "Trabuco renuncia e Glüher assume… Bradesco").
+ */
+function sameStory(a: Set<string>, b: Set<string>, sameSource: boolean, hours: number) {
   let inter = 0;
   for (const x of a) if (b.has(x)) inter++;
-  return inter / (a.size + b.size - inter || 1);
+  const jac = inter / (a.size + b.size - inter || 1);
+  if (sameSource) return jac >= 0.85;
+  if (jac >= SIMILARITY) return true;
+  return hours <= 24 && inter >= 3 && inter / Math.min(a.size, b.size) >= 0.5;
 }
 
 /**
@@ -37,7 +47,7 @@ export function dedupe(items: NewsItem[]): { items: NewsItem[]; removed: number 
       for (let i = kept.length - 1; i >= 0; i--) {
         const k = kept[i];
         if (t - k.t > WINDOW_MS) break;
-        if (k.item.sourceId !== it.sourceId && jaccard(tokens, k.tokens) >= SIMILARITY) { dup = k; break; }
+        if (sameStory(tokens, k.tokens, k.item.source === it.source, (t - k.t) / 3600_000)) { dup = k; break; }
       }
     }
     if (dup) {

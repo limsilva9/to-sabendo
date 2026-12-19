@@ -6,7 +6,7 @@
   "description": "Tô sabendo — notícias, tendências e cultura digital em um PWA de custo zero.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "collect": "tsx scripts/collector/index.ts",
     "verify-sources": "tsx scripts/collector/verify.ts",

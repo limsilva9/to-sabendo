@@ -12,7 +12,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Tô sabendo" />
+    <style>.js .ssr{display:none}.ssr{font-family:system-ui,sans-serif;max-width:860px;margin:0 auto;padding:16px;line-height:1.5}.ssr table{border-collapse:collapse}.ssr td,.ssr th{padding:2px 8px;border-bottom:1px solid #8884}</style>
     <script>
+      document.documentElement.classList.add('js');
       // aplica o tema antes de pintar a tela (evita "piscar")
       try {
         var p = JSON.parse(localStorage.getItem('tosabendo:prefs') || '{}');

@@ -17,6 +17,7 @@ import { politeFetch, saveHttpCache, stats } from './http';
 import { collectIndicators } from './indicators';
 import { collectMovies } from './movies';
 import { collectMarket } from './market';
+import { enrichImages } from './images';
 import { parseFeed } from './rss';
 import { brDate, canonicalUrl, hashId, normalize } from './text';
 import { collectTrends } from './trends';
@@ -151,6 +152,8 @@ async function main() {
   const { items: unique, removed } = dedupe(merged);
   unique.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const all = unique.slice(0, MAX_TOTAL);
+  const img = await enrichImages(all);
+  console.log(`Capas: ${img.found} encontradas em ${img.tried} páginas consultadas · sem imagem: ${all.filter((x) => !x.image).length}`);
 
   // 4) integrações extras
   const prevMarket = await readJson<Market>('market.json');

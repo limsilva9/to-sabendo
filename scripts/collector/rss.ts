@@ -50,7 +50,10 @@ function firstImgSrc(html: string): string | undefined {
 
 function cleanUrl(u?: string): string | undefined {
   if (!u) return undefined;
-  const s = decodeEntities(u.trim());
+  let s = decodeEntities(u.trim());
+  // redir.folha.com.br/redir/.../*https://www1.folha.uol.com.br/... → link direto
+  const star = s.indexOf('/*http');
+  if (star > 0 && /redir\./.test(s.slice(0, star))) s = s.slice(star + 2);
   return /^https?:\/\//i.test(s) ? s.replace(/^http:\/\//i, 'https://') : undefined;
 }
 

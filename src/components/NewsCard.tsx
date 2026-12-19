@@ -16,8 +16,15 @@ export function Thumb({ item, className = '' }: { item: NewsItem; className?: st
   const color = categoryColor(item);
   if (!item.image || failed) {
     return (
-      <div className={`relative grid place-items-center overflow-hidden ${className}`} style={{ background: `linear-gradient(135deg, ${color}, ${color}55 60%, #7C5CFF55)` }} aria-hidden>
-        <span className="font-display text-3xl font-extrabold text-white/90 drop-shadow">{item.source.slice(0, 2)}</span>
+      <div className={`@container relative overflow-hidden ${className}`} style={{ background: `linear-gradient(140deg, ${color} 0%, ${color}cc 45%, #1b1530 100%)` }} aria-hidden>
+        <div className="absolute -right-8 -top-10 size-40 rounded-full bg-white/15 blur-sm" />
+        <div className="absolute -bottom-12 -left-6 size-32 rounded-full bg-black/20" />
+        <span className="absolute right-3 top-2 hidden font-display text-5xl font-extrabold leading-none text-white/25 @[11rem]:block">“</span>
+        <span className="absolute inset-0 grid place-items-center font-display text-4xl font-extrabold text-white/90 @[11rem]:hidden">{(CATEGORY_BY_SLUG[item.categories[0]]?.name ?? item.source).charAt(0)}</span>
+        <div className="absolute inset-x-3 top-3 hidden pr-8 @[11rem]:block">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">{CATEGORY_BY_SLUG[item.categories[0]]?.name ?? 'Notícia'}</p>
+          <p className="mt-1 line-clamp-2 font-display text-2xl font-extrabold leading-tight text-white">{item.source}</p>
+        </div>
       </div>
     );
   }

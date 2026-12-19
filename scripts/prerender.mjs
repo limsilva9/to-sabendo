@@ -39,7 +39,7 @@ function newsList(items, { max = 40, summary = true } = {}) {
 }
 
 function nav() {
-  return `<nav><p><a href="/">Início</a> · <a href="/resumo">Resumo completo</a> · <a href="/tendencias">Tendências</a> · <a href="/investimentos">Investimentos B3</a> · <a href="/cinema">Cinema e Séries</a> · <a href="/fontes">Fontes</a></p>
+  return `<nav><p><a href="/">Sua Dose Diária</a> · <a href="/resumo">Resumo completo</a> · <a href="/agora">Tudo agora</a> · <a href="/viralizou">Viralizou</a> · <a href="/repertorio">Pra render assunto</a> · <a href="/investimentos">Investimentos B3</a> · <a href="/cinema">Cinema e Séries</a> · <a href="/fontes">Fontes</a></p>
 <p>Categorias: ${categories.map((c) => `<a href="/categoria/${c.slug}">${esc(c.name)}</a>`).join(' · ')}</p></nav>`;
 }
 
@@ -94,9 +94,24 @@ function moviesBlock() {
   return chart(movies.netflixTV, 'Top 10 séries na Netflix Brasil') + chart(movies.netflixFilms, 'Top 10 filmes na Netflix Brasil') + chart(movies.appleMovies, 'Filmes em alta no Apple TV Brasil');
 }
 
+
+// Sua Dose Diária (edição mais recente)
+const edIndex = read('edicoes/index.json');
+const edition = edIndex?.editions?.[0] ? read(`edicoes/${edIndex.editions[0].id}.json`) : null;
+function editionBlock(e) {
+  if (!e) return '<p>A edição do dia ainda não foi gerada.</p>';
+  const secs = [];
+  for (const x of e.items) { const s = secs.find((y) => y.t === x.sectionTitle); if (s) s.items.push(x); else secs.push({ t: x.sectionTitle, items: [x] }); }
+  const blk = (q, t) => (t ? `<p><strong>${esc(q)}</strong> ${esc(t)}</p>` : '');
+  return `<p>${esc(e.title)} de ${esc(e.date.split('-').reverse().join('/'))}: ${e.items.length} acontecimentos, cerca de ${Math.round(e.totalMinutes)} minutos de leitura. Montada sem IA a partir das fontes citadas.</p>` +
+    secs.map((s) => `<section><h2>${esc(s.t)}</h2>${s.items.map((x) => `<article><h3><a href="${esc(x.url)}">${esc(x.title)}</a></h3><p>${esc(x.source)} · ${dt(x.publishedAt)}${x.outlets > 1 ? ` · ${x.outlets} veículos noticiaram` : ''}</p>${blk(x.fofoca ? 'Qual é a fofoca?' : 'O que aconteceu?', x.fofoca?.qual ?? x.oQueAconteceu)}${blk('Como começou?', x.fofoca?.comoComecou)}${blk('O que foi confirmado?', x.fofoca?.confirmado)}${blk('Entenda o contexto:', x.contexto)}${blk('Por que isso importa?', x.porQueImporta)}${blk('E eu com isso?', x.eEuComIsso)}${blk('Pra render assunto:', x.praRenderAssunto)}${x.limitation ? `<p><em>${esc(x.limitation)}</em></p>` : ''}</article>`).join('')}</section>`).join('') +
+    `<section><h2>Pra render assunto: ${esc(e.render.termo)}</h2><p>${esc(e.render.oQueE)}</p><p>${esc(e.render.curiosidade)}</p></section>`;
+}
 // Início
-routes.push(page('/', 'Tô sabendo', 'Notícias do Brasil, do mundo e da internet atualizadas a cada hora: economia, IA, fofoca, memes, cinema e mais.',
-  `<h2>Bombando agora</h2>${newsList(hot, { max: 20 })}<h2>Últimas notícias</h2>${newsList(latest, { max: 50 })}${trendsBlock()}`));
+routes.push(page('/', 'Sua Dose Diária', 'Tudo o que importa hoje em menos de 10 minutos: do Brasil ao mundo, da economia à fofoca, da IA aos memes.',
+  `${editionBlock(edition)}<h2>Bombando agora</h2>${newsList(hot, { max: 15 })}`));
+routes.push(page('/agora', 'Tudo agora', 'Notícias do Brasil, do mundo e da internet atualizadas a cada hora.',
+  `<h2>Bombando agora</h2>${newsList(hot, { max: 20 })}<h2>Últimas notícias</h2>${newsList(latest, { max: 60 })}${trendsBlock()}`));
 
 // Resumo completo (tudo numa página só)
 routes.push(page('/resumo', 'Resumo completo do momento', 'Tudo o que está acontecendo agora numa página só: destaques, notícias por categoria, mercado, tendências, músicas, séries e filmes.',
@@ -105,7 +120,7 @@ routes.push(page('/resumo', 'Resumo completo do momento', 'Tudo o que está acon
     return items.length ? `<section><h2>${esc(c.name)}</h2>${newsList(items, { max: 8 })}</section>` : '';
   }).join('')}<h2>Mercado (B3)</h2>${marketBlock(5)}${indicatorsBlock()}${trendsBlock()}${moviesBlock()}`));
 
-routes.push(page('/tendencias', 'Tendências e memes', 'O que está bombando: buscas em alta, mais lidos, músicas virais, memes, trends e polêmicas.',
+routes.push(page('/viralizou', 'Viralizou: o que a internet está falando', 'O que está bombando: buscas em alta, mais lidos, músicas virais, memes, trends e polêmicas.',
   `<h2>Bombando agora</h2>${newsList(hot, { max: 30 })}${trendsBlock()}${['trending-topics', 'reality-shows', 'trends', 'memes', 'polemicas', 'influenciadores', 'produtos-virais', 'girias'].map((s) => {
     const items = read(`categories/${s}.json`) ?? [];
     return items.length ? `<h2>${esc(catName[s])}</h2>${newsList(items, { max: 10 })}` : '';
@@ -125,6 +140,11 @@ for (const c of categories) {
   routes.push(page(`/categoria/${c.slug}`, c.name, `Notícias de ${c.name} atualizadas a cada hora, com link para a fonte original.`, newsList(items, { max: 60 })));
 }
 
+
+// Pra render assunto (biblioteca de repertório, lida do código-fonte)
+const concepts = (read('repertorio.json') ?? []).map((c) => ({ termo: c.termo, oQueE: c.oQueE, porQue: c.porQueImporta }));
+routes.push(page('/repertorio', 'Pra render assunto', 'Conceitos de economia, política, ciência, tecnologia e cultura explicados em poucas linhas.',
+  concepts.map((c) => `<section><h2>${esc(c.termo)}</h2><p>${esc(c.oQueE)}</p><p><strong>Por que importa:</strong> ${esc(c.porQue)}</p></section>`).join('')));
 // llms.txt — resumo em texto puro para assistentes de IA
 const txtList = (items, max) => items.slice(0, max).map((i) => `- ${i.title} (${i.source}, ${dt(i.publishedAt)}) ${i.url}`).join('\n');
 const llms = `# Tô sabendo
@@ -134,9 +154,11 @@ const llms = `# Tô sabendo
 Atualizado em: ${meta?.generatedAt ? dt(meta.generatedAt) : '—'} (horário de Brasília)
 
 ## Páginas em HTML simples (funcionam sem JavaScript)
+- [Sua Dose Diária](${SITE}/): a edição do dia, com contexto e fontes
 - [Resumo completo do momento](${SITE}/resumo): destaques, todas as categorias, mercado, tendências, músicas, séries e filmes
-- [Início](${SITE}/)
-- [Tendências e memes](${SITE}/tendencias)
+- [Tudo agora](${SITE}/agora)
+- [Viralizou](${SITE}/viralizou)
+- [Pra render assunto](${SITE}/repertorio)
 - [Investimentos B3](${SITE}/investimentos)
 - [Cinema e Séries](${SITE}/cinema)
 ${categories.map((c) => `- [${c.name}](${SITE}/categoria/${c.slug})`).join('\n')}
@@ -146,6 +168,9 @@ ${categories.map((c) => `- [${c.name}](${SITE}/categoria/${c.slug})`).join('\n')
 - ${SITE}/data/hot.json (bombando agora)
 - ${SITE}/data/categories/<categoria>.json
 - ${SITE}/data/market.json (B3), ${SITE}/data/trends.json, ${SITE}/data/movies.json
+
+## Sua Dose Diária
+${edition ? edition.items.map((x) => `- [${x.sectionTitle}] ${x.title} (${x.source}) ${x.url}`).join('\n') : '—'}
 
 ## Bombando agora
 ${txtList(hot, 20)}

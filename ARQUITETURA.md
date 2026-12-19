@@ -235,3 +235,64 @@ Cloudflare Pages → projeto → *Custom domains*. Depois, atualize a variável 
 - Descartados: ocorrências policiais e acidentes sem pessoa conhecida ou figura nacional, notícias regionais do g1, loterias, horóscopo, ofertas e listas de compras, episódios de podcast e sites fora da lista de veículos conhecidos (no caso do Google Notícias).
 - Duplicadas: além de títulos parecidos, junta matérias do mesmo assunto com 3+ palavras relevantes em comum em 24 h e links de redirecionamento.
 - Cinema e Séries: Top 10 semanal oficial da Netflix Brasil (arquivo público) e filmes em alta no Apple TV Brasil (RSS público), além das buscas de estreias e lançamentos.
+
+---
+
+## 12. Reformulação (dezembro de 2026)
+
+O diagnóstico que motivou as mudanças está em [DIAGNOSTICO.md](DIAGNOSTICO.md).
+
+### Classificação e qualidade (P1), tudo local e gratuito
+- **Editoria original** lida da URL (`scripts/collector/editoria.ts`): tema e tipo de conteúdo (opinião, coluna, análise).
+- **Naive Bayes** (`nlp.ts`) treinado a cada execução com as notícias cuja editoria é conhecida (cerca de 650 por rodada). Não usa API e não gasta tokens.
+- **Regras de contexto** (`classify.ts > decide`):
+  - Música só quando há atividade musical.
+  - Vida pessoal de empresário não entra em Tecnologia.
+  - Homenagem a artista não entra em Carreira.
+  - Casa com sala de cinema não entra em Cinema.
+  - Dicas domésticas vão para Lifestyle.
+- **Uma categoria principal** e no máximo uma secundária.
+- **Tipo de conteúdo:** reportagem, opinião, análise, rumor, educativo ou serviço.
+- **Entidades** por dicionário (pessoas, empresas, países, instituições) e **acontecimentos**: matérias diferentes sobre o mesmo fato recebem o mesmo `eventId`.
+- **Limpeza de texto:** tabela completa de entidades HTML e resumo cortado só em fim de frase (`partial` quando o veículo mandou o texto já cortado).
+- **"Bombando agora" com cotas:** no máximo 25% de fofoca e entretenimento, sem opinião, um item por acontecimento.
+
+### Sua Dose Diária (P2), em `scripts/collector/edition.ts`
+- Edição da manhã a partir das 6h e giro da noite a partir das 19h (Brasília). As anteriores ficam em `data/edicoes/` (até 60).
+- Seções: Enquanto você dormia, Enquanto isso no Brasil, O mundo não para, De olho na grana, Direto do futuro, A fofoca é a seguinte, A internet surtou, Bora de play e Pra render assunto.
+- Limite de tempo de leitura (cerca de 200 palavras por minuto): até 10 min de manhã e cerca de 5 min à noite.
+- Os blocos usam só dados verificáveis:
+  - "O que aconteceu" é a descrição publicada pela fonte.
+  - Contexto, "Por que importa", "E eu com isso" e a curiosidade vêm da biblioteca revisada `src/shared/repertorio.ts`.
+  - Na fofoca: horário da primeira matéria, quantos veículos noticiaram e buscas em alta.
+- Sem dado suficiente, o bloco é omitido e a limitação aparece na tela.
+- Quiz com respostas verificadas: perguntas da biblioteca, maior alta da B3 (COTAHIST) e 1º lugar do Apple Music.
+
+### Navegação e identidade (P3)
+- Menu: **Hoje · Explorar · Viralizou · Ouvir · Perfil**. Cinema e Séries fica em destaque dentro de Explorar.
+- Paleta: lilás `#DCCBFF`, roxo `#20152F`, lima `#D8F38C` e off-white `#FAF8F2`, com modo claro e escuro.
+- Busca por assuntos, pessoas, empresas, países e categorias.
+
+### Cinema e Séries (P4), em `scripts/collector/guide.ts` → `data/cinema.json`
+| Fonte | Uso | Condição |
+|---|---|---|
+| Netflix Top 10 (oficial) | **audiência** semanal no Brasil | arquivo público |
+| Apple TV / iTunes (RSS + lookup) | **vendas e aluguéis** (somados), trailer oficial, duração, sinopse em português | gratuito, sem chave; atribuição e link para a Apple |
+| TVmaze API | metadados de séries, nota do público, calendário de estreias por plataforma, próximo episódio (Minha lista) | gratuito, sem chave, CC BY-SA, uso comercial permitido com atribuição |
+
+Não implementado, por falta de fonte gratuita e autorizada:
+- **JustWatch:** não tem API pública e os termos proíbem coleta automática.
+- **Programação dos cinemas brasileiros:** não há fonte sem chave. O TMDB exige chave e só é gratuito para uso não comercial.
+- **Rankings separados de aluguel e de compra:** a Apple não publica separado no Brasil.
+- **Títulos em português do Top 10 da Netflix:** a Netflix divulga os nomes em inglês.
+
+### Hábitos, áudio e repertório (P5)
+- Progresso da edição, histórico, calendário de frequência, retrospectiva semanal, quiz, favoritos, Minha lista e card para compartilhar (gerado no aparelho com canvas). Tudo em `localStorage`, sem conta e sem servidor.
+- Áudio: ouvir a edição, boletim por categorias, fila, velocidade, pausar e retomar (retomar recomeça a notícia atual).
+  - **iPhone:** a síntese de voz para quando a tela bloqueia. É limitação do iOS e não tem solução gratuita.
+- **Notificações push automáticas** não foram implementadas: exigem servidor e chaves VAPID. O app pede permissão só para avisos locais.
+
+### Custos e limites verificados
+- **GitHub Actions:** repositório público, minutos ilimitados. O coletor roda de hora em hora (cerca de 8 a 10 min por execução).
+- **Cloudflare Pages (plano gratuito):** até 20.000 arquivos por deploy e 25 MiB por arquivo. O app publica cerca de 150 arquivos de dados. O limite de 500 builds por mês vale para builds feitos pelo Cloudflare; aqui o build roda no GitHub e o envio é por upload direto (`wrangler pages deploy`).
+- **Nenhuma API paga e nenhum token de IA** durante a atualização: o processamento é feito por regras, Naive Bayes e dicionários.

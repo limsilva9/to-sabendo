@@ -10,10 +10,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { CATEGORIES } from '../../src/shared/categories';
 import { collectGuide } from './guide';
+import { REPERTORIO } from '../../src/shared/repertorio';
 import type { Edition, EditionIndex, Guide, Market, Meta, Movies, NewsItem, SourceStatus } from '../../src/shared/types';
 import { brNow, buildEdition } from './edition';
 import { classify, decide } from './classify';
-import { editoria } from './editoria';
+import { editoria, unwrapUrl } from './editoria';
 import { detectKind, extractEntities, groupEvents, NaiveBayes } from './nlp';
 import { dedupe } from './dedupe';
 import { FEEDS } from './feeds';
@@ -194,6 +195,8 @@ async function main() {
   // limpa de novo textos antigos (entidades HTML, cortes no meio da frase)
   for (const it of unique) {
     it.title = decodeEntities(it.title).replace(/\s+/g, ' ').trim();
+    it.url = unwrapUrl(it.url);
+    if (it.alsoIn) it.alsoIn = it.alsoIn.map((a) => ({ ...a, url: unwrapUrl(a.url) }));
     if (it.summary) {
       it.summary = truncate(decodeEntities(it.summary));
       it.partial = it.summary.endsWith('…') || undefined;
@@ -286,6 +289,7 @@ async function main() {
   write('trends.json', trends);
   write('movies.json', movies);
   write('market.json', market);
+  write('repertorio.json', REPERTORIO);
   const guide = await collectGuide(movies, await readJson<Guide>('cinema.json'));
   write('cinema.json', guide);
   console.log(`Guia de cinema: ${guide.titles.length} títulos, ${guide.calendar.length} estreias no calendário${guide.notes.length ? ' · ' + guide.notes.join(' ') : ''}`);

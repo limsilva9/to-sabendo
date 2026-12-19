@@ -45,7 +45,7 @@ export function buildFameMatcher(extraTerms: string[]) {
 }
 
 /** Conteúdo sem valor jornalístico para o app: loterias, horóscopo, ofertas e listas de compras, podcasts. */
-const JUNK = /\b(loteria\w*|mega-sena|mega da virada|quina|lotofacil|lotomania|timemania|dupla sena|dia de sorte|super sete|\+milionaria|resultado do concurso|concurso \d{3,}|horoscopo|signo\w*|previsao para os signos|tarot|simpatia\w*|cupom|cupons|desconto\w*|menor preco|em ate 10x|oferta\w*|promocao|black friday|cashback|melhor \w+( \w+)? (em|de) 20\d\d|\d+ modelos|vale a pena comprar|rapaduracast|podcast|ao vivo:|assista ao vivo|veja o video|video:)\b/;
+const JUNK = /\b(loteria\w*|mega-sena|mega da virada|quina|lotofacil|lotomania|timemania|dupla sena|dia de sorte|super sete|\+milionaria|resultado do concurso|concurso \d{3,}|horoscopo|signo\w*|previsao para os signos|tarot|simpatia\w*|cupom|cupons|desconto\w*|menor preco|em ate 10x|oferta\w*|promocao|black friday|cashback|melhor \w+( \w+)? (em|de) 20\d\d|\d+ modelos|vale a pena comprar|rapaduracast|podcast|ao vivo:|assista ao vivo|veja o video|video:|previsao do tempo|como fica o tempo|tempo hoje|clima hoje)\b/;
 
 /** Quem fala com autoridade política/nacional: casos que envolvem essas figuras não são "ocorrência local". */
 const NATIONAL_FIGURES = /\b(ex-presidente|presidente da republica|ministr[oa]|deputad[oa]|senador[a]?|governador[a]?|bolsonaro|lula|stf|pf|policia federal|congresso|banco|empresa|executivo|ceo|bilionario)\b/;

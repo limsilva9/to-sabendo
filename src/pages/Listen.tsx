@@ -5,7 +5,8 @@ import { usePlayer } from '../context/PlayerContext';
 import { loadJson } from '../lib/data';
 import { getVoices, onVoicesChanged } from '../lib/speech';
 import { CATEGORIES } from '../shared/categories';
-import type { NewsItem } from '../shared/types';
+import type { Edition, EditionIndex, NewsItem } from '../shared/types';
+import { toNews } from '../components/Edition';
 import { NewsRow } from '../components/NewsCard';
 import { ScopeTabs, SectionHeader, Unavailable } from '../components/ui';
 
@@ -40,6 +41,12 @@ export default function Listen() {
   const toggleCat = (slug: string) =>
     setPrefs({ listenCategories: prefs.listenCategories.includes(slug) ? prefs.listenCategories.filter((s) => s !== slug) : [...prefs.listenCategories, slug] });
 
+  const [edition, setEdition] = useState<Edition>();
+  useEffect(() => {
+    loadJson<EditionIndex>('edicoes/index.json').then((i) => i.editions[0] && loadJson<Edition>(`edicoes/${i.editions[0].id}.json`)).then((e) => e && setEdition(e)).catch(() => {});
+  }, []);
+  const playEdition = () => edition && player.playQueue(edition.items.map(toNews));
+
   const start = async () => {
     setLoading(true); setErr(undefined);
     try {
@@ -61,11 +68,14 @@ export default function Listen() {
 
   return (
     <div className="space-y-8">
-      <header className="relative overflow-hidden rounded-3xl p-6 text-white sm:p-8" style={{ background: 'linear-gradient(135deg,#7C5CFF,#FF3D7F 60%,#FF5A36)' }}>
-        <Headphones className="absolute -right-6 -top-6 size-40 text-white/10" />
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">Modo áudio</p>
-        <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Ouça as notícias</h1>
-        <p className="mt-2 max-w-lg text-white/85">Monte seu boletim: escolha as categorias e a gente lê as manchetes e resumos com a voz do seu aparelho. Grátis e sem internet extra.</p>
+      <header className="relative overflow-hidden rounded-[2rem] bg-plum p-6 text-paper sm:p-10">
+        <Headphones className="absolute -right-6 -top-6 size-44 text-lilac/15" />
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime">Ouvir</p>
+        <h1 className="mt-1 font-display text-5xl font-extrabold tracking-tight sm:text-6xl">Bora ouvir?</h1>
+        <p className="mt-2 max-w-lg text-paper/85">A edição do dia ou um boletim por categorias, lido pela voz do seu próprio aparelho. Grátis, sem servidor e sem IA.</p>
+        <button onClick={playEdition} disabled={!player.supported || !edition} className="mt-5 inline-flex items-center gap-2 rounded-full bg-lime px-6 py-3.5 text-lg font-bold text-plum disabled:opacity-40">
+          <Play className="size-5" fill="currentColor" /> {edition ? `Ouvir ${edition.title} (${edition.items.length} notícias)` : 'Carregando a edição…'}
+        </button>
       </header>
 
       {!player.supported && <Unavailable title="Áudio indisponível neste navegador" message="Seu navegador não oferece a Web Speech API (síntese de voz). Tente Chrome, Edge ou Safari atualizados." />}
@@ -95,11 +105,21 @@ export default function Listen() {
           </div>
         </div>
         <VoiceSettings />
-        <button onClick={start} disabled={!player.supported || loading || !prefs.listenCategories.length} className="brand-gradient inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-lg font-bold text-white shadow-lg shadow-coral/30 transition hover:scale-[1.01] disabled:opacity-40">
-          <Play className="size-5" fill="currentColor" /> {loading ? 'Montando boletim…' : 'Começar a ouvir'}
+        <button onClick={start} disabled={!player.supported || loading || !prefs.listenCategories.length} className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-lg font-bold text-bg transition hover:scale-[1.01] disabled:opacity-40">
+          <Play className="size-5" fill="currentColor" /> {loading ? 'Montando boletim…' : 'Ouvir boletim das categorias'}
         </button>
         {err && <Unavailable compact message={err} />}
         <p className="flex items-center gap-1.5 text-xs text-muted"><Volume2 className="size-3.5" /> A leitura usa o título e o resumo publicados pela fonte. Para a matéria completa, abra o link original.</p>
+      </section>
+
+      <section className="rounded-3xl border border-dashed border-line p-5 text-sm text-muted">
+        <p className="font-bold text-ink">O que funciona e o que não funciona no áudio</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Fila, próxima, anterior, pausar e retomar, e velocidade (botão de velocímetro no player).</li>
+          <li>Pausar e retomar recomeça a notícia atual: a pausa no meio da frase da Web Speech API falha no Android e no iPhone.</li>
+          <li><strong>Tela bloqueada:</strong> no iPhone (Safari), a voz para quando a tela apaga ou o app vai para segundo plano. É uma limitação do sistema para a síntese de voz e não tem solução gratuita. Deixe o app aberto. No Android, depende do navegador.</li>
+          <li>A voz e a qualidade dependem das vozes instaladas no aparelho.</li>
+        </ul>
       </section>
 
       {player.queue.length > 0 && (
@@ -107,9 +127,9 @@ export default function Listen() {
           <SectionHeader title="Na fila" subtitle={`${player.queue.length} notícias`} />
           <ol className="space-y-1">
             {player.queue.map((i, k) => (
-              <li key={i.id} onDoubleClick={() => player.jump(k)}>
+              <li key={i.id} className="flex items-center gap-2"><button onClick={() => player.jump(k)} className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2" aria-label={`Tocar a partir desta notícia`}><Play className="size-3.5" fill="currentColor" /></button><div className="min-w-0 flex-1">
                 <NewsRow item={i} active={k === player.index} />
-              </li>
+              </div></li>
             ))}
           </ol>
         </section>

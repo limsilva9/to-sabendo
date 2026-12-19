@@ -76,7 +76,7 @@ export function detectKind(title: string, summary: string, fromUrl?: Kind): Kind
   if (/^(analise|critica)\b|\banalise\s*[:|]|\bcritica\s*[|:]/.test(t)) return 'analise';
   if (/\b(rumor|rumores|boato|especula\w*|suposto|suposta|supostamente|teria|teriam|estaria|estariam|segundo fontes|diz site|afirma jornal|nos bastidores)\b/.test(t)) return 'rumor';
   if (/^(entenda|o que e|o que sao|como funciona|saiba como|saiba o que|por que|qual a diferenca|tire duvidas|guia|o que significa|quem e|quem foi)\b/.test(t)) return 'educativo';
-  if (/\b(resultado|confira|veja como|horario|como assistir|onde assistir|calendario|prazo|inscricoes|passo a passo|programacao)\b/.test(t) && !/\bdiz\b/.test(s)) return 'servico';
+  if (/\b(resumo da semana|resumo de|proximo capitulo|capitulo de hoje|resultado|confira|veja como|horario|como assistir|onde assistir|calendario|prazo|inscricoes|passo a passo|programacao|previsao)\b/.test(t) && !/\bdiz\b/.test(s)) return 'servico';
   return 'reportagem';
 }
 

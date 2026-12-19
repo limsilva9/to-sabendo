@@ -6,6 +6,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { timeAgo, formatDateTime } from '../lib/format';
 import { CATEGORY_BY_SLUG } from '../shared/categories';
 import type { NewsItem } from '../shared/types';
+import { Previewable } from './Preview';
 
 export function categoryColor(item: NewsItem) {
   return CATEGORY_BY_SLUG[item.categories[0]]?.color ?? '#FF5A36';
@@ -98,20 +99,21 @@ export function Actions({ item, size = 'md' }: { item: NewsItem; size?: 'sm' | '
 }
 
 /** Card vertical para carrosséis */
-export function NewsTile({ item }: { item: NewsItem }) {
+export function NewsTile({ item, size = 'md' }: { item: NewsItem; size?: 'md' | 'lg' }) {
   return (
-    <article className="group flex w-60 shrink-0 snap-start flex-col rounded-2xl bg-surface p-3 transition hover:bg-surface-2 sm:w-64">
-      <a href={item.url} target="_blank" rel="noopener noreferrer" className="block">
-        <div className="relative mb-3 aspect-[4/3] overflow-hidden rounded-xl">
-          <Thumb item={item} className="size-full transition duration-500 group-hover:scale-105" />
-        </div>
-        <h3 className="line-clamp-3 font-display text-[15px] font-bold leading-snug">{item.title}</h3>
-      </a>
-      <div className="mt-auto pt-2">
-        <SourceLine item={item} />
-        <div className="-mx-1.5 mt-1"><Actions item={item} size="sm" /></div>
-      </div>
-    </article>
+    <Previewable item={item} className={`shrink-0 snap-start ${size === 'lg' ? 'w-72 sm:w-80' : 'w-60 sm:w-64'}`}>
+      <article className="group">
+        <a href={item.url} target="_blank" rel="noopener noreferrer" className="block">
+          <div className="relative aspect-video overflow-hidden rounded-xl bg-surface ring-1 ring-black/5 transition duration-300 group-hover:ring-coral/60">
+            <Thumb item={item} className="size-full transition duration-500 group-hover:scale-105" />
+            {item.alsoIn?.length ? <span className="absolute left-2 top-2 rounded bg-coral px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow">Em alta</span> : null}
+          </div>
+          <h3 className="mt-2 line-clamp-2 font-display text-[15px] font-bold leading-snug">{item.title}</h3>
+        </a>
+        <div className="mt-1"><SourceLine item={item} /></div>
+        <div className="-mx-1.5 mt-1 hidden pointer-coarse:block"><Actions item={item} size="sm" /></div>
+      </article>
+    </Previewable>
   );
 }
 
@@ -140,7 +142,8 @@ export function NewsRow({ item, showCategory = true, active }: { item: NewsItem;
 /** Card numerado para o ranking "Bombando agora" */
 export function HotTile({ item, rank }: { item: NewsItem; rank: number }) {
   return (
-    <article className="group relative flex w-72 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface transition hover:bg-surface-2 sm:w-80">
+    <Previewable item={item} className="flex w-72 shrink-0 snap-start sm:w-80">
+    <article className="group relative flex w-full flex-col overflow-hidden rounded-2xl bg-surface transition hover:bg-surface-2">
       <div className="relative aspect-[16/10] overflow-hidden">
         <a href={item.url} target="_blank" rel="noopener noreferrer" className="block size-full" aria-label={item.title}>
           <Thumb item={item} className="size-full transition duration-500 group-hover:scale-105" />
@@ -157,5 +160,6 @@ export function HotTile({ item, rank }: { item: NewsItem; rank: number }) {
         </div>
       </div>
     </article>
+    </Previewable>
   );
 }

@@ -9,11 +9,18 @@ import type { NewsItem } from '../../src/shared/types';
 import { politeFetch } from './http';
 import { decodeEntities } from './text';
 
-const CACHE = '.cache/og-images.json';
+const CACHE = '.cache/og-meta.json';
+type Meta = { img?: string; desc?: string } | null;
 const MAX_PER_RUN = 150;
 
-let cache: Record<string, string | null> = {};
+let cache: Record<string, Meta> = {};
 try { if (existsSync(CACHE)) cache = JSON.parse(readFileSync(CACHE, 'utf8')); } catch { cache = {}; }
+
+function extractDesc(html: string): string | undefined {
+  const head = html.slice(0, 300_000);
+  const m = head.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]+content=["']([^"']{30,})["']/i) ?? head.match(/<meta[^>]+content=["']([^"']{30,})["'][^>]+(?:property|name)=["'](?:og:description|description)["']/i);
+  return m ? decodeEntities(m[1]).replace(/\s+/g, ' ').trim().slice(0, 300) : undefined;
+}
 
 function extract(html: string, pageUrl: string): string | undefined {
   const head = html.slice(0, 300_000);
@@ -39,20 +46,25 @@ function extract(html: string, pageUrl: string): string | undefined {
 }
 
 export async function enrichImages(items: NewsItem[]): Promise<{ found: number; tried: number }> {
-  const todo = items.filter((i) => !i.image && !i.via && !(i.url in cache)).slice(0, MAX_PER_RUN);
+  const todo = items.filter((i) => (!i.image || !i.summary) && !i.via && !(i.url in cache)).slice(0, MAX_PER_RUN);
   let found = 0;
   await Promise.all(
     todo.map(async (i) => {
       try {
         const r = await politeFetch(i.url, { accept: 'text/html' });
-        cache[i.url] = r.status === 200 ? extract(r.text, i.url) ?? null : null;
+        cache[i.url] = r.status === 200 ? { img: extract(r.text, i.url), desc: extractDesc(r.text) } : null;
       } catch {
         cache[i.url] = null;
       }
-      if (cache[i.url]) found++;
+      if (cache[i.url]?.img) found++;
     }),
   );
-  for (const i of items) if (!i.image && cache[i.url]) i.image = cache[i.url]!;
+  for (const i of items) {
+    const m = cache[i.url];
+    if (!m) continue;
+    if (!i.image && m.img) i.image = m.img;
+    if (!i.summary && m.desc && m.desc.toLowerCase() !== i.title.toLowerCase()) i.summary = m.desc;
+  }
   // mantém o cache enxuto (só URLs ainda presentes)
   const keep = new Set(items.map((i) => i.url));
   cache = Object.fromEntries(Object.entries(cache).filter(([u]) => keep.has(u)));

@@ -105,6 +105,10 @@ export const FEEDS: FeedSource[] = [
   // Mais fontes em português
   { id: 'galileu', name: 'Revista Galileu', url: 'https://revistagalileu.globo.com/rss/galileu/', homepage: 'https://revistagalileu.globo.com', scope: 'br', categories: ['ciencia-espaco'], max: 25 },
   { id: 'terra-diversao', name: 'Terra Diversão', url: 'https://www.terra.com.br/diversao/rss.xml', homepage: 'https://www.terra.com.br/diversao/', scope: 'br', categories: ['celebridades'] },
+  { id: 'leo-dias', name: 'Metrópoles · Leo Dias', url: 'https://www.metropoles.com/colunas/leo-dias/feed', homepage: 'https://www.metropoles.com/colunas/leo-dias', scope: 'br', categories: ['celebridades'] },
+  { id: 'ofuxico', name: 'OFuxico', url: 'https://ofuxico.com.br/feed/', homepage: 'https://ofuxico.com.br', scope: 'br', categories: ['celebridades'] },
+  { id: 'contigo', name: 'Contigo', url: 'https://contigo.com.br/feed', homepage: 'https://contigo.com.br', scope: 'br', categories: ['celebridades'] },
+  { id: 'splash-uol', name: 'Splash UOL', url: 'https://rss.uol.com.br/feed/entretenimento.xml', homepage: 'https://www.uol.com.br/splash/', scope: 'br', categories: ['celebridades'] },
   { id: 'tv-foco', name: 'TV Foco', url: 'https://tvfoco.uai.com.br/feed/', homepage: 'https://tvfoco.uai.com.br', scope: 'br', categories: ['celebridades'] },
 
   // Google Notícias (RSS público, em português): destaques e buscas pelos assuntos do momento.

@@ -221,3 +221,10 @@ Cloudflare Pages → projeto → *Custom domains*. Depois, atualize a variável 
 - **Categorias e palavras-chave:** ficam em `src/shared/categories.ts`.
 - **Fonte quebrada:** aparece em vermelho em `/fontes` e no log do workflow (`⚠ Nome: erro`).
 - **Plano B se o Cloudflare passar a contar builds de Direct Upload:** cron a cada 2 h. Outra opção é servir só `/data` de outro lugar com `VITE_DATA_BASE_URL`.
+
+
+## Regras de relevância (sem IA)
+- Ocorrências policiais comuns (feminicídio, homicídio, acidentes locais etc.) só entram se citarem gente famosa, se vários veículos noticiarem o mesmo caso ou se forem matérias de dados e políticas públicas.
+- "Celebridades e Fofocas" mostra só notícias que citam famosos conhecidos (lista fixa mais os termos em alta no Google Trends e na Wikipédia). As demais continuam no feed geral.
+- Posts de redes sociais que aparecem no Google Notícias (Facebook, Instagram etc.) são descartados.
+- Páginas de fofoca do Instagram, como a Choquei, não têm API autorizada. Usamos os portais que cobrem os mesmos assuntos: Leo Dias (Metrópoles), Hugo Gloss, Quem, gshow, OFuxico, Contigo, Splash UOL, Terra, TV Foco e Notícias da TV.

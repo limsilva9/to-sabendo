@@ -18,6 +18,7 @@ import { collectIndicators } from './indicators';
 import { collectMovies } from './movies';
 import { collectMarket } from './market';
 import { enrichImages } from './images';
+import { buildFameMatcher, relevanceFilter, tightenGossip } from './relevance';
 import { parseFeed } from './rss';
 import { brDate, canonicalUrl, hashId, normalize } from './text';
 import { collectTrends } from './trends';
@@ -56,7 +57,7 @@ const BUZZ = new Set(['reality-shows', 'celebridades', 'memes', 'trends', 'trend
  * quantos veículos deram a mesma notícia (+ fontes), se cita um termo em alta no Google Trends,
  * se é de um assunto "de conversa" (realities, memes, música…) e quão recente é.
  */
-function rankHot(items: NewsItem[], trendTerms: string[]): NewsItem[] {
+function rankHot(items: NewsItem[], trendTerms: string[], fame: (t: string) => number): NewsItem[] {
   const now = Date.now();
   const terms = trendTerms.map((t) => normalize(t)).filter((t) => t.length >= 4);
   const seenSource = new Map<string, number>();
@@ -70,6 +71,7 @@ function rankHot(items: NewsItem[], trendTerms: string[]): NewsItem[] {
       if (i.categories.some((c) => BUZZ.has(c))) score += 3;
       if (i.categories.includes('trending-topics')) score += 3;
       if (i.image) score += 1;
+      if (fame(i.title) > 0) score += 5;
       score *= 1 / (1 + hours / 12);
       return { ...i, score: Math.round(score * 100) / 100 };
     })
@@ -147,14 +149,6 @@ async function main() {
   );
   saveHttpCache();
 
-  // 3) mescla, janela de retenção, deduplicação
-  const merged = [...previous.filter((i) => Date.parse(i.publishedAt) >= cutoff && i.lang !== 'en'), ...fresh];
-  const { items: unique, removed } = dedupe(merged);
-  unique.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  const all = unique.slice(0, MAX_TOTAL);
-  const img = await enrichImages(all);
-  console.log(`Capas: ${img.found} encontradas em ${img.tried} páginas consultadas · sem imagem: ${all.filter((x) => !x.image).length}`);
-
   // 4) integrações extras
   const prevMarket = await readJson<Market>('market.json');
   const [{ indicators, integrations }, trends, movies, market] = await Promise.all([collectIndicators(), collectTrends(), collectMovies(), collectMarket(prevMarket)]);
@@ -163,6 +157,18 @@ async function main() {
   integrations.wikipedia = { ok: trends.wikipedia.ok, message: trends.wikipedia.message ?? 'Mais lidos da Wikipédia em português', updatedAt: trends.generatedAt };
   integrations.music = { ok: trends.music.ok, message: trends.music.message ?? 'Top músicas do Brasil (Apple Music)', updatedAt: trends.music.updated };
   integrations.tmdb = { ok: movies.ok, message: movies.message ?? 'Filmes e séries via TMDB', updatedAt: movies.ok ? movies.generatedAt : undefined };
+
+  // 3) mescla, janela de retenção, deduplicação, relevância
+  const merged = [...previous.filter((i) => Date.parse(i.publishedAt) >= cutoff && i.lang !== 'en'), ...fresh];
+  const { items: unique, removed } = dedupe(merged);
+  unique.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const fame = buildFameMatcher([...trends.googleTrends.items.map((t) => t.title), ...trends.wikipedia.items.slice(0, 30).map((w) => w.title)]);
+  const rel = relevanceFilter(unique, fame);
+  const gossipOut = tightenGossip(rel.kept, fame);
+  console.log(`Relevância: ${rel.droppedCrime} ocorrências policiais comuns removidas · ${rel.droppedSocial} posts de redes sociais removidos · ${gossipOut} itens sem famosos fora de Celebridades`);
+  const all = rel.kept.slice(0, MAX_TOTAL);
+  const img = await enrichImages(all);
+  console.log(`Capas: ${img.found} encontradas em ${img.tried} páginas consultadas · sem imagem: ${all.filter((x) => !x.image).length}`);
 
   // 5) escrita
   const catCounts: Record<string, number> = {};
@@ -184,7 +190,7 @@ async function main() {
   for (const d of days) write(`archive/${d}.json`, byDay.get(d));
   write('archive/index.json', { days });
   write('latest.json', all.slice(0, LATEST_MAX));
-  write('hot.json', rankHot(all, trends.googleTrends.items.map((t) => t.title)));
+  write('hot.json', rankHot(all, trends.googleTrends.items.map((t) => t.title), fame));
   write('indicators.json', { generatedAt: new Date().toISOString(), items: indicators });
   write('trends.json', trends);
   write('movies.json', movies);

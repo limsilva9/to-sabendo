@@ -58,11 +58,11 @@ export function MovieCharts({ data }: { data?: Movies }) {
         <Unavailable compact title="Top 10 da Netflix" message={data.netflixTV.message ?? 'Indisponível no momento.'} />
       ) : (
         <>
-          <ChartShelf chart={data.netflixTV} kind="tv" title="Top 10 séries na Netflix Brasil" subtitle="As séries mais vistas da semana (títulos como a Netflix divulga)" />
-          <ChartShelf chart={data.netflixFilms} kind="film" title="Top 10 filmes na Netflix Brasil" subtitle="Os filmes mais vistos da semana" />
+          <ChartShelf chart={data.netflixTV} kind="tv" title="Top 10 séries na Netflix Brasil" subtitle="📺 Audiência: as séries mais vistas da semana no Brasil (títulos como a Netflix divulga)" />
+          <ChartShelf chart={data.netflixFilms} kind="film" title="Top 10 filmes na Netflix Brasil" subtitle="📺 Audiência: os filmes mais vistos da semana no Brasil" />
         </>
       )}
-      <ChartShelf chart={data.appleMovies ? { ...data.appleMovies, updated: undefined } : undefined} kind="film" title="Lançamentos mais alugados e comprados" subtitle="Filmes em alta no Apple TV Brasil" />
+      <ChartShelf chart={data.appleMovies ? { ...data.appleMovies, updated: undefined } : undefined} kind="film" title="Mais vendidos e alugados no Apple TV" subtitle="💳 Vendas e aluguéis somados (a Apple não publica os dois rankings separados no Brasil)" />
     </div>
   );
 }

@@ -9,7 +9,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CATEGORIES } from '../../src/shared/categories';
-import type { Edition, EditionIndex, Market, Meta, Movies, NewsItem, SourceStatus } from '../../src/shared/types';
+import { collectGuide } from './guide';
+import type { Edition, EditionIndex, Guide, Market, Meta, Movies, NewsItem, SourceStatus } from '../../src/shared/types';
 import { brNow, buildEdition } from './edition';
 import { classify, decide } from './classify';
 import { editoria } from './editoria';
@@ -285,6 +286,9 @@ async function main() {
   write('trends.json', trends);
   write('movies.json', movies);
   write('market.json', market);
+  const guide = await collectGuide(movies, await readJson<Guide>('cinema.json'));
+  write('cinema.json', guide);
+  console.log(`Guia de cinema: ${guide.titles.length} títulos, ${guide.calendar.length} estreias no calendário${guide.notes.length ? ' · ' + guide.notes.join(' ') : ''}`);
   sources.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const meta: Meta = { generatedAt: new Date().toISOString(), totalItems: all.length, categories: catCounts, sources, integrations };
   write('meta.json', meta);

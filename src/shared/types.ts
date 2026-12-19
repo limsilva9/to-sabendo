@@ -189,3 +189,15 @@ export interface Edition {
   note?: string;
 }
 export interface EditionIndex { editions: { id: string; kind: 'manha' | 'noite'; date: string; title: string; items: number; totalMinutes: number }[] }
+
+// ---------- Guia de Cinema e Séries ----------
+export interface GuideTitle {
+  key: string; title: string; originalTitle?: string; type: 'filme' | 'serie';
+  year?: number; genres: string[]; runtime?: number; synopsis?: string; poster?: string; trailer?: string; ageRating?: string;
+  rating?: { value: number; scale: number; source: string };
+  platform?: string; access?: 'assinatura' | 'aluguel ou compra'; url: string; sourceUrl?: string;
+  tvmazeId?: number; status?: string; season?: string;
+  rankings: { source: string; metric: 'audiência' | 'popularidade' | 'vendas e aluguéis'; rank: number; weeks?: number; period?: string }[];
+}
+export interface CalendarEntry { date: string; title: string; season: number; platform: string; tvmazeId: number; poster?: string; genres: string[]; language?: string; url: string; newShow: boolean; rating?: number }
+export interface Guide { generatedAt: string; titles: GuideTitle[]; calendar: CalendarEntry[]; calendarFetchedAt?: string; calendarNote: string; notes: string[]; limits: string[] }

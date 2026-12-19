@@ -1,0 +1,73 @@
+name: Atualizar notícias e publicar
+
+on:
+  schedule:
+    # De hora em hora, no minuto 17 (evita o pico do minuto 0, quando o GitHub atrasa execuções)
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+# Nunca roda duas atualizações ao mesmo tempo
+concurrency:
+  group: update-news
+  cancel-in-progress: false
+
+permissions:
+  contents: write # só para o commit mensal de "keepalive"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      # O histórico de notícias vem do próprio site publicado — sem banco de dados
+      PREVIOUS_DATA_URL: ${{ vars.SITE_URL && format('{0}/data', vars.SITE_URL) || '' }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+      HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Guarda ETag/Last-Modified entre execuções para não baixar feeds que não mudaram
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: http-cache-${{ github.run_id }}
+          restore-keys: http-cache-
+
+      - name: Coletar notícias
+        run: npm run collect
+
+      - name: Build do PWA
+        run: npm run build
+
+      - name: Publicar no Cloudflare Pages (Direct Upload)
+        if: env.HAS_CF_TOKEN == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CF_PAGES_PROJECT || 'to-sabendo' }} --branch=main --commit-dirty=true
+
+      # Repositórios públicos sem atividade por 60 dias têm o agendamento desligado pelo GitHub.
+      # Se o último commit tiver mais de 50 dias, faz um commit vazio para manter o cron vivo.
+      - name: Keepalive do agendamento
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 50 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keepalive do agendamento"
+            git push
+          fi

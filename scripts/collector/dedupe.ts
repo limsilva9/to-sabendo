@@ -1,0 +1,58 @@
+import type { NewsItem } from '../../src/shared/types';
+import { canonicalUrl, titleTokens } from './text';
+
+const WINDOW_MS = 48 * 60 * 60 * 1000;
+const SIMILARITY = 0.6;
+
+function jaccard(a: Set<string>, b: Set<string>) {
+  let inter = 0;
+  for (const x of a) if (b.has(x)) inter++;
+  return inter / (a.size + b.size - inter || 1);
+}
+
+/**
+ * Remove duplicadas em duas etapas:
+ * 1) URL canônica igual (sem utm_*, www, barra final);
+ * 2) títulos muito parecidos (Jaccard ≥ 0,6 sobre palavras relevantes) publicados em até 48 h.
+ * O item mais antigo fica; os demais viram "também em", preservando o crédito de cada fonte.
+ */
+export function dedupe(items: NewsItem[]): { items: NewsItem[]; removed: number } {
+  const sorted = [...items].sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+  const byUrl = new Map<string, NewsItem>();
+  const kept: { item: NewsItem; tokens: Set<string>; t: number }[] = [];
+  let removed = 0;
+
+  for (const it of sorted) {
+    const cu = canonicalUrl(it.url);
+    const sameUrl = byUrl.get(cu);
+    if (sameUrl) {
+      sameUrl.categories = [...new Set([...sameUrl.categories, ...it.categories])];
+      removed++;
+      continue;
+    }
+    const tokens = titleTokens(it.title);
+    const t = Date.parse(it.publishedAt);
+    let dup: (typeof kept)[number] | undefined;
+    if (tokens.size >= 4) {
+      for (let i = kept.length - 1; i >= 0; i--) {
+        const k = kept[i];
+        if (t - k.t > WINDOW_MS) break;
+        if (k.item.sourceId !== it.sourceId && jaccard(tokens, k.tokens) >= SIMILARITY) { dup = k; break; }
+      }
+    }
+    if (dup) {
+      const base = dup.item;
+      base.categories = [...new Set([...base.categories, ...it.categories])];
+      base.alsoIn = [...(base.alsoIn ?? []), { source: it.source, url: it.url }]
+        .filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i)
+        .slice(0, 5);
+      if (!base.image && it.image) base.image = it.image;
+      byUrl.set(cu, base);
+      removed++;
+      continue;
+    }
+    byUrl.set(cu, it);
+    kept.push({ item: it, tokens, t });
+  }
+  return { items: kept.map((k) => k.item), removed };
+}

@@ -1,0 +1,86 @@
+import type { Scope } from './categories';
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  url: string;
+  image?: string;
+  source: string;
+  sourceId: string;
+  /** ISO 8601 */
+  publishedAt: string;
+  categories: string[];
+  scope: Scope;
+  lang: 'pt' | 'en';
+  /** outras fontes que publicaram a mesma notícia (deduplicação) */
+  alsoIn?: { source: string; url: string }[];
+}
+
+export interface SourceStatus {
+  id: string;
+  name: string;
+  url: string;
+  homepage: string;
+  ok: boolean;
+  items: number;
+  lastSuccess?: string;
+  error?: string;
+}
+
+export interface Meta {
+  generatedAt: string;
+  totalItems: number;
+  categories: Record<string, number>;
+  sources: SourceStatus[];
+  integrations: Record<string, { ok: boolean; message: string; updatedAt?: string }>;
+}
+
+export interface Indicator {
+  id: string;
+  label: string;
+  value: number;
+  unit: string;
+  /** variação percentual, quando a fonte fornece */
+  change?: number;
+  /** data de referência informada pela fonte */
+  refDate: string;
+  source: string;
+  sourceUrl: string;
+}
+
+export interface TrendItem {
+  title: string;
+  traffic?: string;
+  url?: string;
+  related?: { title: string; url: string; source: string }[];
+  publishedAt?: string;
+}
+
+export interface Trends {
+  generatedAt: string;
+  googleTrends: { ok: boolean; message?: string; items: TrendItem[] };
+  wikipedia: { ok: boolean; message?: string; date?: string; items: { title: string; views: number; url: string }[] };
+  hackerNews: { ok: boolean; message?: string; items: { title: string; url: string; score: number; comments: number; hnUrl: string }[] };
+}
+
+export interface MovieItem {
+  id: number;
+  title: string;
+  overview: string;
+  poster?: string;
+  backdrop?: string;
+  releaseDate?: string;
+  rating?: number;
+  type: 'movie' | 'tv';
+  url: string;
+}
+
+export interface Movies {
+  generatedAt: string;
+  ok: boolean;
+  message?: string;
+  nowPlaying: MovieItem[];
+  upcoming: MovieItem[];
+  trending: MovieItem[];
+}

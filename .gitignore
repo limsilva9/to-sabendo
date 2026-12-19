@@ -1,0 +1,8 @@
+node_modules
+dist
+.cache
+# Dados gerados pelo coletor: são publicados direto no Cloudflare, não versionados
+public/data
+*.log
+.env
+.claude

@@ -1,0 +1,131 @@
+import { Bookmark, BookmarkCheck, ExternalLink, Headphones, Share2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { usePlayer } from '../context/PlayerContext';
+import { timeAgo, formatDateTime } from '../lib/format';
+import { CATEGORY_BY_SLUG } from '../shared/categories';
+import type { NewsItem } from '../shared/types';
+
+export function categoryColor(item: NewsItem) {
+  return CATEGORY_BY_SLUG[item.categories[0]]?.color ?? '#FF5A36';
+}
+
+export function Thumb({ item, className = '' }: { item: NewsItem; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  const color = categoryColor(item);
+  if (!item.image || failed) {
+    return (
+      <div className={`relative grid place-items-center overflow-hidden ${className}`} style={{ background: `linear-gradient(135deg, ${color}, ${color}55 60%, #7C5CFF55)` }} aria-hidden>
+        <span className="font-display text-3xl font-extrabold text-white/90 drop-shadow">{item.source.slice(0, 2)}</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={item.image}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`object-cover ${className}`}
+    />
+  );
+}
+
+export function CategoryTag({ slug }: { slug: string }) {
+  const c = CATEGORY_BY_SLUG[slug];
+  if (!c) return null;
+  return (
+    <Link to={`/categoria/${slug}`} className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: c.color }}>
+      <span className="size-1.5 rounded-full" style={{ background: c.color }} />
+      {c.name}
+    </Link>
+  );
+}
+
+export function SourceLine({ item }: { item: NewsItem }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+      <span className="font-semibold text-ink/80">{item.source}</span>
+      <span aria-hidden>·</span>
+      <time dateTime={item.publishedAt} title={formatDateTime(item.publishedAt)}>{timeAgo(item.publishedAt)}</time>
+      {item.lang === 'en' && <span className="rounded bg-surface-2 px-1 text-[10px] font-bold">EN</span>}
+      {item.alsoIn?.length ? <span title={item.alsoIn.map((a) => a.source).join(', ')}>· +{item.alsoIn.length} fonte{item.alsoIn.length > 1 ? 's' : ''}</span> : null}
+    </p>
+  );
+}
+
+export function Actions({ item, size = 'md' }: { item: NewsItem; size?: 'sm' | 'md' }) {
+  const { isFavorite, toggleFavorite } = useApp();
+  const player = usePlayer();
+  const fav = isFavorite(item.id);
+  const btn = `grid place-items-center rounded-full transition hover:bg-surface-2 ${size === 'sm' ? 'size-8' : 'size-9'}`;
+  const ic = size === 'sm' ? 'size-4' : 'size-[18px]';
+  const share = async () => {
+    const data = { title: item.title, text: `${item.title} — via ${item.source}`, url: item.url };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(item.url); alert('Link copiado!'); }
+    } catch { /* usuário cancelou */ }
+  };
+  return (
+    <div className="flex items-center gap-0.5 text-muted">
+      {player.supported && (
+        <button className={btn} onClick={() => player.playOne(item)} aria-label="Ouvir esta notícia" title="Ouvir">
+          <Headphones className={ic} />
+        </button>
+      )}
+      <button className={`${btn} ${fav ? 'text-coral' : ''}`} onClick={() => toggleFavorite(item)} aria-pressed={fav} aria-label={fav ? 'Remover dos favoritos' : 'Salvar nos favoritos'} title="Favoritar">
+        {fav ? <BookmarkCheck className={ic} /> : <Bookmark className={ic} />}
+      </button>
+      <button className={btn} onClick={share} aria-label="Compartilhar" title="Compartilhar">
+        <Share2 className={ic} />
+      </button>
+      <a className={btn} href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir no site ${item.source}`} title={`Ler no ${item.source}`}>
+        <ExternalLink className={ic} />
+      </a>
+    </div>
+  );
+}
+
+/** Card vertical para carrosséis */
+export function NewsTile({ item }: { item: NewsItem }) {
+  return (
+    <article className="group flex w-60 shrink-0 snap-start flex-col rounded-2xl bg-surface p-3 transition hover:bg-surface-2 sm:w-64">
+      <a href={item.url} target="_blank" rel="noopener noreferrer" className="block">
+        <div className="relative mb-3 aspect-[4/3] overflow-hidden rounded-xl">
+          <Thumb item={item} className="size-full transition duration-500 group-hover:scale-105" />
+        </div>
+        <h3 className="line-clamp-3 font-display text-[15px] font-bold leading-snug">{item.title}</h3>
+      </a>
+      <div className="mt-auto pt-2">
+        <SourceLine item={item} />
+        <div className="-mx-1.5 mt-1"><Actions item={item} size="sm" /></div>
+      </div>
+    </article>
+  );
+}
+
+/** Linha horizontal para listas cronológicas */
+export function NewsRow({ item, showCategory = true, active }: { item: NewsItem; showCategory?: boolean; active?: boolean }) {
+  return (
+    <article className={`flex gap-3 rounded-2xl p-2.5 transition hover:bg-surface sm:gap-4 sm:p-3 ${active ? 'bg-surface ring-1 ring-coral/50' : ''}`}>
+      <a href={item.url} target="_blank" rel="noopener noreferrer" className="shrink-0">
+        <Thumb item={item} className="size-20 rounded-xl sm:size-24" />
+      </a>
+      <div className="min-w-0 flex-1">
+        {showCategory && <CategoryTag slug={item.categories[0]} />}
+        <a href={item.url} target="_blank" rel="noopener noreferrer">
+          <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug hover:underline sm:text-base">{item.title}</h3>
+        </a>
+        {item.summary && <p className="mt-0.5 line-clamp-2 hidden text-sm text-muted sm:block">{item.summary}</p>}
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+          <SourceLine item={item} />
+          <div className="-mr-1.5"><Actions item={item} size="sm" /></div>
+        </div>
+      </div>
+    </article>
+  );
+}

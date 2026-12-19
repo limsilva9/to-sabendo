@@ -8,7 +8,7 @@ const LABELS: Record<string, string> = {
   ibovespa: 'Ibovespa',
   googleTrends: 'Google Trends',
   wikipedia: 'Wikipédia (mais lidos)',
-  hackerNews: 'Hacker News',
+  music: 'Paradas musicais (Apple Music)',
   tmdb: 'TMDB (filmes e séries)',
 };
 

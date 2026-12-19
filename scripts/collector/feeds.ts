@@ -12,6 +12,8 @@ export interface FeedSource {
   max?: number;
   /** idioma do conteúdo (apenas informativo) */
   lang?: 'pt' | 'en';
+  /** agregador (Google Notícias): o título traz " - Fonte" e a fonte real vem em <source> */
+  aggregator?: boolean;
 }
 
 // Todos os feeds abaixo foram testados em 18/12/2026 (HTTP 200 e itens do dia).
@@ -36,9 +38,6 @@ export const FEEDS: FeedSource[] = [
   { id: 'g1-mundo', name: 'g1 Mundo', url: 'https://g1.globo.com/rss/g1/mundo/', homepage: 'https://g1.globo.com/mundo/', scope: 'mundo', categories: ['mundo'] },
   { id: 'folha-mundo', name: 'Folha Mundo', url: 'https://feeds.folha.uol.com.br/mundo/rss091.xml', homepage: 'https://www1.folha.uol.com.br/mundo/', scope: 'mundo', categories: ['mundo'] },
   { id: 'agencia-brasil-internacional', name: 'Agência Brasil Internacional', url: 'https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml', homepage: 'https://agenciabrasil.ebc.com.br/internacional', scope: 'mundo', categories: ['mundo'] },
-  { id: 'bbc-world', name: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', homepage: 'https://www.bbc.com/news/world', scope: 'mundo', categories: ['mundo'], lang: 'en' },
-  { id: 'guardian-world', name: 'The Guardian', url: 'https://www.theguardian.com/world/rss', homepage: 'https://www.theguardian.com/world', scope: 'mundo', categories: ['mundo'], lang: 'en', max: 25 },
-  { id: 'aljazeera', name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', homepage: 'https://www.aljazeera.com', scope: 'mundo', categories: ['mundo'], lang: 'en' },
 
   // Economia / Investimentos / Negócios / Carreira
   { id: 'g1-economia', name: 'g1 Economia', url: 'https://g1.globo.com/rss/g1/economia/', homepage: 'https://g1.globo.com/economia/', scope: 'br', categories: ['economia'] },
@@ -57,8 +56,6 @@ export const FEEDS: FeedSource[] = [
   { id: 'canaltech', name: 'Canaltech', url: 'https://canaltech.com.br/rss/', homepage: 'https://canaltech.com.br', scope: 'br', categories: ['tecnologia-ia'], max: 30 },
   { id: 'olhar-digital', name: 'Olhar Digital', url: 'https://olhardigital.com.br/feed/', homepage: 'https://olhardigital.com.br', scope: 'br', categories: ['tecnologia-ia'] },
   { id: 'folha-tec', name: 'Folha Tec', url: 'https://feeds.folha.uol.com.br/tec/rss091.xml', homepage: 'https://www1.folha.uol.com.br/tec/', scope: 'br', categories: ['tecnologia-ia'] },
-  { id: 'verge-ai', name: 'The Verge (IA)', url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml', homepage: 'https://www.theverge.com/ai-artificial-intelligence', scope: 'mundo', categories: ['tecnologia-ia'], lang: 'en' },
-  { id: 'techcrunch-ai', name: 'TechCrunch (IA)', url: 'https://techcrunch.com/category/artificial-intelligence/feed/', homepage: 'https://techcrunch.com/category/artificial-intelligence/', scope: 'mundo', categories: ['tecnologia-ia'], lang: 'en' },
 
   // Saúde, Ciência, Meio ambiente
   { id: 'g1-saude', name: 'g1 Saúde', url: 'https://g1.globo.com/rss/g1/saude/', homepage: 'https://g1.globo.com/saude/', scope: 'br', categories: ['saude'] },
@@ -69,8 +66,6 @@ export const FEEDS: FeedSource[] = [
   { id: 'g1-ciencia', name: 'g1 Ciência', url: 'https://g1.globo.com/rss/g1/ciencia/', homepage: 'https://g1.globo.com/ciencia/', scope: 'br', categories: ['ciencia-espaco'] },
   { id: 'folha-ciencia', name: 'Folha Ciência', url: 'https://feeds.folha.uol.com.br/ciencia/rss091.xml', homepage: 'https://www1.folha.uol.com.br/ciencia/', scope: 'br', categories: ['ciencia-espaco'] },
   { id: 'pesquisa-fapesp', name: 'Revista Pesquisa FAPESP', url: 'https://revistapesquisa.fapesp.br/feed/', homepage: 'https://revistapesquisa.fapesp.br', scope: 'br', categories: ['ciencia-espaco'] },
-  { id: 'nasa', name: 'NASA', url: 'https://www.nasa.gov/news-release/feed/', homepage: 'https://www.nasa.gov', scope: 'mundo', categories: ['ciencia-espaco'], lang: 'en' },
-  { id: 'space-com', name: 'Space.com', url: 'https://www.space.com/feeds.xml', homepage: 'https://www.space.com', scope: 'mundo', categories: ['ciencia-espaco'], lang: 'en', max: 20 },
   { id: 'folha-ambiente', name: 'Folha Ambiente', url: 'https://feeds.folha.uol.com.br/ambiente/rss091.xml', homepage: 'https://www1.folha.uol.com.br/ambiente/', scope: 'br', categories: ['meio-ambiente'] },
   { id: 'agencia-brasil-ambiente', name: 'Agência Brasil Meio Ambiente', url: 'https://agenciabrasil.ebc.com.br/rss/meio-ambiente/feed.xml', homepage: 'https://agenciabrasil.ebc.com.br/meio-ambiente', scope: 'br', categories: ['meio-ambiente'] },
   { id: 'oeco', name: '((o))eco', url: 'https://oeco.org.br/feed/', homepage: 'https://oeco.org.br', scope: 'br', categories: ['meio-ambiente'] },
@@ -91,7 +86,6 @@ export const FEEDS: FeedSource[] = [
   { id: 'cinema-rapadura', name: 'Cinema com Rapadura', url: 'https://cinemacomrapadura.com.br/feed/', homepage: 'https://cinemacomrapadura.com.br', scope: 'br', categories: ['cinema-series'], max: 30 },
   { id: 'pipoca-moderna', name: 'Pipoca Moderna', url: 'https://pipocamoderna.com.br/feed/', homepage: 'https://pipocamoderna.com.br', scope: 'br', categories: ['cinema-series'] },
   { id: 'observatorio-cinema', name: 'Observatório do Cinema', url: 'https://observatoriodocinema.com.br/feed/', homepage: 'https://observatoriodocinema.com.br', scope: 'br', categories: ['cinema-series'] },
-  { id: 'variety', name: 'Variety', url: 'https://variety.com/feed/', homepage: 'https://variety.com', scope: 'mundo', categories: ['cinema-series'], lang: 'en' },
   { id: 'popline', name: 'POPline', url: 'https://portalpopline.com.br/feed/', homepage: 'https://portalpopline.com.br', scope: 'br', categories: ['musica'] },
   { id: 'tmdqa', name: 'Tenho Mais Discos Que Amigos!', url: 'https://www.tenhomaisdiscosqueamigos.com/feed/', homepage: 'https://www.tenhomaisdiscosqueamigos.com', scope: 'br', categories: ['musica'] },
   { id: 'rolling-stone-br', name: 'Rolling Stone Brasil', url: 'https://rollingstone.com.br/feed/', homepage: 'https://rollingstone.com.br', scope: 'br', categories: ['musica'] },
@@ -108,6 +102,25 @@ export const FEEDS: FeedSource[] = [
   { id: 'g1-turismo', name: 'g1 Turismo e Viagem', url: 'https://g1.globo.com/rss/g1/turismo-e-viagem/', homepage: 'https://g1.globo.com/turismo-e-viagem/', scope: 'br', categories: ['lifestyle-viagens'] },
   { id: 'folha-turismo', name: 'Folha Turismo', url: 'https://feeds.folha.uol.com.br/turismo/rss091.xml', homepage: 'https://www1.folha.uol.com.br/turismo/', scope: 'br', categories: ['lifestyle-viagens'] },
 
-  // Internet / memes (internacional)
-  { id: 'knowyourmeme', name: 'Know Your Meme', url: 'https://knowyourmeme.com/newsfeed.rss', homepage: 'https://knowyourmeme.com', scope: 'mundo', categories: ['memes'], lang: 'en' },
+  // Mais fontes em português
+  { id: 'galileu', name: 'Revista Galileu', url: 'https://revistagalileu.globo.com/rss/galileu/', homepage: 'https://revistagalileu.globo.com', scope: 'br', categories: ['ciencia-espaco'], max: 25 },
+  { id: 'terra-diversao', name: 'Terra Diversão', url: 'https://www.terra.com.br/diversao/rss.xml', homepage: 'https://www.terra.com.br/diversao/', scope: 'br', categories: ['celebridades'] },
+  { id: 'tv-foco', name: 'TV Foco', url: 'https://tvfoco.uai.com.br/feed/', homepage: 'https://tvfoco.uai.com.br', scope: 'br', categories: ['celebridades'] },
+
+  // Google Notícias (RSS público, em português): destaques e buscas pelos assuntos do momento.
+  // O link leva à matéria do veículo original, creditado no app.
+  { id: 'gn-destaques', name: 'Google Notícias · Destaques', aggregator: true, url: 'https://news.google.com/rss?hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com/?hl=pt-BR&gl=BR&ceid=BR:pt-419', scope: 'br', categories: ['brasil'], max: 30 },
+  { id: 'gn-entretenimento', name: 'Google Notícias · Entretenimento', aggregator: true, url: 'https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['celebridades'], max: 30 },
+  { id: 'gn-bbb', name: 'Google Notícias · BBB', aggregator: true, url: 'https://news.google.com/rss/search?q=%22BBB%22+OR+%22Big+Brother+Brasil%22+when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['reality-shows'], max: 20 },
+  { id: 'gn-realities', name: 'Google Notícias · Realities', aggregator: true, url: 'https://news.google.com/rss/search?q=%22A+Fazenda%22+OR+%22reality+show%22+OR+%22Estrela+da+Casa%22+when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['reality-shows'], max: 15 },
+  { id: 'gn-viral', name: 'Google Notícias · Viralizou', aggregator: true, url: 'https://news.google.com/rss/search?q=viralizou+OR+viraliza+OR+%22nas+redes+sociais%22+when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['trends'], max: 20 },
+  { id: 'gn-tiktok', name: 'Google Notícias · TikTok', aggregator: true, url: 'https://news.google.com/rss/search?q=TikTok+trend+OR+%22trend+do+TikTok%22+OR+dancinha+when%3A3d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['trends'], max: 15 },
+  { id: 'gn-memes', name: 'Google Notícias · Memes', aggregator: true, url: 'https://news.google.com/rss/search?q=meme+OR+memes+when%3A3d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['memes'], max: 20 },
+  { id: 'gn-tt', name: 'Google Notícias · Mais comentados', aggregator: true, url: 'https://news.google.com/rss/search?q=%22assunto+mais+comentado%22+OR+%22trending+topics%22+OR+%22topo+dos+assuntos%22+OR+%22web+reage%22+when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['trending-topics'], max: 20 },
+  { id: 'gn-musica', name: 'Google Notícias · Música', aggregator: true, url: 'https://news.google.com/rss/search?q=%22m%C3%BAsica+nova%22+OR+%22novo+single%22+OR+%22lan%C3%A7a+clipe%22+OR+%22nova+m%C3%BAsica%22+OR+hit+OR+%22mais+ouvida%22+when%3A3d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['musica'], max: 20 },
+  { id: 'gn-polemicas', name: 'Google Notícias · Polêmicas', aggregator: true, url: 'https://news.google.com/rss/search?q=pol%C3%AAmica+internautas+OR+%22web+reage%22+OR+%22critica+nas+redes%22+OR+detona+when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['polemicas'], max: 15 },
+  { id: 'gn-influenciadores', name: 'Google Notícias · Influenciadores', aggregator: true, url: 'https://news.google.com/rss/search?q=influenciadora+OR+influenciador+OR+tiktoker+OR+youtuber+when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['influenciadores'], max: 15 },
+  { id: 'gn-produtos', name: 'Google Notícias · Produtos virais', aggregator: true, url: 'https://news.google.com/rss/search?q=%22viral+no+TikTok%22+OR+%22produto+viral%22+OR+%22febre+nas+redes%22+OR+esgotou+OR+achadinhos+when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['produtos-virais'], max: 15 },
+  { id: 'gn-girias', name: 'Google Notícias · Gírias', aggregator: true, url: 'https://news.google.com/rss/search?q=g%C3%ADria+OR+%22o+que+significa%22+OR+%22express%C3%A3o+viral%22+OR+%22palavra+do+ano%22+when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['girias'], max: 15 },
+  { id: 'gn-series', name: 'Google Notícias · Séries e filmes', aggregator: true, url: 'https://news.google.com/rss/search?q=Netflix+OR+%22s%C3%A9rie%22+OR+estreia+filme+OR+%22Prime+Video%22+OR+%22Disney%2B%22+when%3A2d&hl=pt-BR&gl=BR&ceid=BR:pt-419', homepage: 'https://news.google.com', scope: 'br', categories: ['cinema-series'], max: 15 },
 ];

@@ -13,6 +13,10 @@ export interface NewsItem {
   categories: string[];
   scope: Scope;
   lang: 'pt' | 'en';
+  /** agregador por onde a notícia foi encontrada (ex.: Google Notícias) */
+  via?: string;
+  /** pontuação de relevância (só em hot.json) */
+  score?: number;
   /** outras fontes que publicaram a mesma notícia (deduplicação) */
   alsoIn?: { source: string; url: string }[];
 }
@@ -57,11 +61,20 @@ export interface TrendItem {
   publishedAt?: string;
 }
 
+export interface MusicItem {
+  rank: number;
+  name: string;
+  artist: string;
+  url: string;
+  artwork?: string;
+  releaseDate?: string;
+}
+
 export interface Trends {
   generatedAt: string;
   googleTrends: { ok: boolean; message?: string; items: TrendItem[] };
   wikipedia: { ok: boolean; message?: string; date?: string; items: { title: string; views: number; url: string }[] };
-  hackerNews: { ok: boolean; message?: string; items: { title: string; url: string; score: number; comments: number; hnUrl: string }[] };
+  music: { ok: boolean; message?: string; updated?: string; items: MusicItem[] };
 }
 
 export interface MovieItem {

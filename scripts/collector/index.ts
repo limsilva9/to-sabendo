@@ -17,7 +17,7 @@ import { politeFetch, saveHttpCache, stats } from './http';
 import { collectIndicators } from './indicators';
 import { collectMovies } from './movies';
 import { parseFeed } from './rss';
-import { brDate, canonicalUrl, hashId } from './text';
+import { brDate, canonicalUrl, hashId, normalize } from './text';
 import { collectTrends } from './trends';
 
 const OUT = 'public/data';
@@ -45,6 +45,36 @@ function write(rel: string, data: unknown) {
   const p = join(OUT, rel);
   mkdirSync(join(p, '..'), { recursive: true });
   writeFileSync(p, JSON.stringify(data));
+}
+
+const BUZZ = new Set(['reality-shows', 'celebridades', 'memes', 'trends', 'trending-topics', 'polemicas', 'influenciadores', 'musica', 'produtos-virais', 'girias', 'cinema-series', 'esportes']);
+
+/**
+ * "Bombando agora" — relevância calculada sem IA, só com sinais objetivos:
+ * quantos veículos deram a mesma notícia (+ fontes), se cita um termo em alta no Google Trends,
+ * se é de um assunto "de conversa" (realities, memes, música…) e quão recente é.
+ */
+function rankHot(items: NewsItem[], trendTerms: string[]): NewsItem[] {
+  const now = Date.now();
+  const terms = trendTerms.map((t) => normalize(t)).filter((t) => t.length >= 4);
+  const seenSource = new Map<string, number>();
+  return items
+    .filter((i) => now - Date.parse(i.publishedAt) < 36 * 3600_000)
+    .map((i) => {
+      const title = ` ${normalize(i.title)} `;
+      const hours = (now - Date.parse(i.publishedAt)) / 3600_000;
+      let score = (i.alsoIn?.length ?? 0) * 3;
+      if (terms.some((t) => title.includes(` ${t} `) || t.split(' ').length > 1 && title.includes(t))) score += 6;
+      if (i.categories.some((c) => BUZZ.has(c))) score += 3;
+      if (i.categories.includes('trending-topics')) score += 3;
+      if (i.image) score += 1;
+      score *= 1 / (1 + hours / 12);
+      return { ...i, score: Math.round(score * 100) / 100 };
+    })
+    .sort((a, b) => b.score - a.score)
+    // no máximo 3 por veículo, para variar
+    .filter((i) => { const n = (seenSource.get(i.source) ?? 0) + 1; seenSource.set(i.source, n); return n <= 3; })
+    .slice(0, 40);
 }
 
 async function main() {
@@ -78,6 +108,14 @@ async function main() {
         } else {
           const raw = parseFeed(r.text).slice(0, f.max ?? 25);
           for (const it of raw) {
+            // agregador: "Título - Veículo" → título limpo + crédito ao veículo original, sem resumo
+            if (f.aggregator) {
+              const src = (it.sourceName || it.title.split(' - ').at(-1) || f.name).replace(/^www\./, '');
+              const dash = it.title.lastIndexOf(' - ');
+              if (dash > 20) it.title = it.title.slice(0, dash).trim();
+              it.summary = '';
+              it.sourceName = src;
+            }
             const cu = canonicalUrl(it.url);
             const publishedAt = it.publishedAt ?? firstSeen.get(cu) ?? new Date().toISOString();
             if (Date.parse(publishedAt) < cutoff) continue;
@@ -87,8 +125,9 @@ async function main() {
               summary: it.summary,
               url: it.url,
               image: it.image,
-              source: f.name,
-              sourceId: f.id,
+              source: f.aggregator ? it.sourceName! : f.name,
+              sourceId: f.aggregator ? `${f.id}:${it.sourceName}` : f.id,
+              via: f.aggregator ? 'Google Notícias' : undefined,
               publishedAt,
               categories: classify(it.title, f.categories),
               scope: f.scope,
@@ -107,7 +146,7 @@ async function main() {
   saveHttpCache();
 
   // 3) mescla, janela de retenção, deduplicação
-  const merged = [...previous.filter((i) => Date.parse(i.publishedAt) >= cutoff), ...fresh];
+  const merged = [...previous.filter((i) => Date.parse(i.publishedAt) >= cutoff && i.lang !== 'en'), ...fresh];
   const { items: unique, removed } = dedupe(merged);
   unique.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const all = unique.slice(0, MAX_TOTAL);
@@ -116,7 +155,7 @@ async function main() {
   const [{ indicators, integrations }, trends, movies] = await Promise.all([collectIndicators(), collectTrends(), collectMovies()]);
   integrations.googleTrends = { ok: trends.googleTrends.ok, message: trends.googleTrends.message ?? 'Buscas em alta no Brasil (Google Trends RSS)', updatedAt: trends.generatedAt };
   integrations.wikipedia = { ok: trends.wikipedia.ok, message: trends.wikipedia.message ?? 'Mais lidos da Wikipédia em português', updatedAt: trends.generatedAt };
-  integrations.hackerNews = { ok: trends.hackerNews.ok, message: trends.hackerNews.message ?? 'Em alta no Hacker News', updatedAt: trends.generatedAt };
+  integrations.music = { ok: trends.music.ok, message: trends.music.message ?? 'Top músicas do Brasil (Apple Music)', updatedAt: trends.music.updated };
   integrations.tmdb = { ok: movies.ok, message: movies.message ?? 'Filmes e séries via TMDB', updatedAt: movies.ok ? movies.generatedAt : undefined };
 
   // 5) escrita
@@ -139,6 +178,7 @@ async function main() {
   for (const d of days) write(`archive/${d}.json`, byDay.get(d));
   write('archive/index.json', { days });
   write('latest.json', all.slice(0, LATEST_MAX));
+  write('hot.json', rankHot(all, trends.googleTrends.items.map((t) => t.title)));
   write('indicators.json', { generatedAt: new Date().toISOString(), items: indicators });
   write('trends.json', trends);
   write('movies.json', movies);

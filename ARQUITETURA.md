@@ -82,7 +82,9 @@ PWA de notícias, tendências e cultura digital com **custo operacional zero**:
 
 Todas foram testadas em **18/12/2026**. As de RSS responderam HTTP 200 com itens do dia. Para testar de novo, rode `npm run verify-sources`. A tela **Fontes e status** do app mostra o estado de cada uma na última coleta.
 
-### Feeds RSS (74)
+### Feeds RSS (82, todos em português)
+
+> Atualização: os feeds em inglês foram removidos. Entraram mais portais brasileiros e buscas do **Google Notícias** sobre os assuntos do momento (BBB, realities, viralizou, TikTok, memes, música nova, polêmicas, influenciadores, produtos virais, gírias, séries). Esses itens aparecem com o veículo original e a indicação "via Google Notícias".
 
 | Área | Fontes |
 |---|---|
@@ -114,14 +116,16 @@ Todas foram testadas em **18/12/2026**. As de RSS responderam HTTP 200 com itens
 | AwesomeAPI | Dólar, euro e bitcoin em reais | Não |
 | Google Trends (RSS `trending/rss?geo=BR`) | Buscas em alta no Brasil, com notícias relacionadas | Não |
 | Wikimedia Pageviews | Artigos mais lidos da Wikipédia em português (com filtro de conteúdo adulto) | Não (exige User-Agent identificado) |
-| Hacker News (API oficial) | Tecnologia em alta | Não |
+| Apple Music (RSS oficial `rss.applemarketingtools.com`) | Top 25 músicas mais tocadas no Brasil | Não |
+| Google Notícias (RSS público) | Destaques do Brasil, entretenimento e buscas por assuntos em alta | Não (uso via leitor de feed; revise os termos para uso comercial) |
 | TMDB | Em cartaz, estreias e em alta (filmes e séries) | Sim, gratuita, uso **não comercial** e atribuição obrigatória |
 
 ### O que **não** tem fonte gratuita e autorizada (e como o app lida)
 
 - **Ibovespa em tempo real:** não existe API oficial gratuita e sem chave. O app mostra o aviso na tela de fontes.
 - **Memes, Polêmicas, Produtos virais, Gírias, Influenciadores e Trends:** não há API pública autorizada para esses temas. O Reddit, por exemplo, exige OAuth e bloqueia acesso anônimo. Essas seções juntam **notícias reais** das fontes monitoradas que citam o tema, classificadas por palavra-chave no título. Quando não há nada nos últimos 7 dias, o app diz isso claramente e **não inventa** conteúdo.
-- **Trending Topics:** vêm do Google Trends (buscas em alta) e dos mais lidos da Wikipédia. O X/Twitter não oferece API gratuita para isso.
+- **Trending Topics do X/Twitter:** o X não oferece API gratuita, e copiar dados de sites terceiros violaria os termos de uso. Por isso usamos sinais autorizados: buscas em alta do Google Trends, mais lidos da Wikipédia, notícias "web reage / mais comentado" via Google Notícias e o ranking **Bombando agora**.
+- **Bombando agora:** ranking calculado sem IA, a partir de quantos veículos deram a mesma notícia, se ela cita um termo em alta no Google Trends, o tipo de assunto e a recência.
 
 ---
 

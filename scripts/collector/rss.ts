@@ -7,6 +7,8 @@ export interface RawItem {
   summary: string;
   image?: string;
   publishedAt?: string;
+  /** nome do veículo quando o feed é um agregador (<source>) */
+  sourceName?: string;
 }
 
 const parser = new XMLParser({
@@ -101,7 +103,7 @@ export function parseFeed(xml: string): RawItem[] {
     // usa a descrição curta quando existir; o conteúdo completo só como fallback, sempre truncado
     const summary = truncate(cleanSummary(stripHtml(text(it.description) || text(it['atom:subtitle']) || rawDesc), title)) ||
       truncate(cleanSummary(stripHtml(text(it['atom:subtitle'])), title));
-    out.push({ title, url, summary, image, publishedAt: toIso(text(it.pubDate) || text(it['dc:date'])) });
+    out.push({ title, url, summary, image, publishedAt: toIso(text(it.pubDate) || text(it['dc:date'])), sourceName: stripHtml(text(it.source)) || undefined });
   }
 
   // Atom

@@ -6,12 +6,22 @@ import { xmlArr, xmlParser, xmlText } from './rss';
 // listas de mais vistos costumam ser infladas por robôs em páginas adultas: removemos
 const ADULT = /porn|sexo|sexual|xvideos|xnxx|onlyfans|hentai|nud[ea]|er[oó]tic|cameltoe|pênis|penis|vagina|masturba/i;
 
+/** Heurística simples (sem IA) para manter só manchetes em português. */
+function looksPortuguese(t: string): boolean {
+  const s = ` ${t.toLowerCase()} `;
+  if (/[ãõçáéíóúâêô]/.test(s)) return true;
+  const pt = [' de ', ' do ', ' da ', ' dos ', ' das ', ' em ', ' no ', ' na ', ' para ', ' com ', ' que ', ' e ', ' um ', ' uma ', ' ao ', ' pelo ', ' pela '];
+  const en = [' the ', ' of ', ' and ', ' to ', ' in ', ' on ', ' for ', ' with ', ' is ', ' vs ', ' at '];
+  const score = (l: string[]) => l.filter((w) => s.includes(w)).length;
+  return score(pt) > score(en);
+}
+
 export async function collectTrends(): Promise<Trends> {
   const out: Trends = {
     generatedAt: new Date().toISOString(),
     googleTrends: { ok: false, items: [] },
     wikipedia: { ok: false, items: [] },
-    hackerNews: { ok: false, items: [] },
+    music: { ok: false, items: [] },
   };
 
   // Google Trends — feed RSS público de buscas em alta no Brasil
@@ -28,7 +38,7 @@ export async function collectTrends(): Promise<Trends> {
         url: `https://trends.google.com/trending?geo=BR`,
         related: news
           .map((n) => ({ title: decodeEntities(stripHtml(xmlText(n['ht:news_item_title']))), url: xmlText(n['ht:news_item_url']), source: stripHtml(xmlText(n['ht:news_item_source'])) }))
-          .filter((n) => n.title && /^https?:/.test(n.url))
+          .filter((n) => n.title && /^https?:/.test(n.url) && looksPortuguese(n.title))
           .slice(0, 3),
       });
     }
@@ -63,17 +73,22 @@ export async function collectTrends(): Promise<Trends> {
     out.wikipedia.message = `Wikipedia indisponível no momento (${(e as Error).message}).`;
   }
 
-  // Hacker News — API oficial e gratuita (tecnologia em alta)
+  // Apple Music — "Top músicas" do Brasil (RSS oficial e gratuito da Apple, sem chave)
   try {
-    const ids = (await fetchJson<number[]>('https://hacker-news.firebaseio.com/v0/topstories.json')).slice(0, 15);
-    type H = { title: string; url?: string; score: number; descendants?: number; id: number; type: string };
-    const stories = await Promise.all(ids.map((id) => fetchJson<H>(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).catch(() => null)));
-    out.hackerNews.items = stories
-      .filter((s): s is H => !!s && s.type === 'story')
-      .map((s) => ({ title: s.title, url: s.url || `https://news.ycombinator.com/item?id=${s.id}`, score: s.score, comments: s.descendants ?? 0, hnUrl: `https://news.ycombinator.com/item?id=${s.id}` }));
-    out.hackerNews.ok = out.hackerNews.items.length > 0;
+    type A = { feed: { updated: string; results: { name: string; artistName: string; url: string; artworkUrl100?: string; releaseDate?: string }[] } };
+    const data = await fetchJson<A>('https://rss.applemarketingtools.com/api/v2/br/music/most-played/25/songs.json');
+    out.music.items = data.feed.results.map((r, k) => ({
+      rank: k + 1,
+      name: r.name,
+      artist: r.artistName,
+      url: r.url,
+      artwork: r.artworkUrl100?.replace('100x100', '300x300'),
+      releaseDate: r.releaseDate,
+    }));
+    out.music.updated = new Date(data.feed.updated).toISOString();
+    out.music.ok = out.music.items.length > 0;
   } catch (e) {
-    out.hackerNews.message = `Hacker News indisponível no momento (${(e as Error).message}).`;
+    out.music.message = `Paradas musicais indisponíveis no momento (${(e as Error).message}).`;
   }
   return out;
 }

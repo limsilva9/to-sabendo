@@ -51,7 +51,7 @@ export function SourceLine({ item }: { item: NewsItem }) {
       <span className="font-semibold text-ink/80">{item.source}</span>
       <span aria-hidden>·</span>
       <time dateTime={item.publishedAt} title={formatDateTime(item.publishedAt)}>{timeAgo(item.publishedAt)}</time>
-      {item.lang === 'en' && <span className="rounded bg-surface-2 px-1 text-[10px] font-bold">EN</span>}
+      {item.via && <span title={`Encontrada via ${item.via}`}>· via {item.via}</span>}
       {item.alsoIn?.length ? <span title={item.alsoIn.map((a) => a.source).join(', ')}>· +{item.alsoIn.length} fonte{item.alsoIn.length > 1 ? 's' : ''}</span> : null}
     </p>
   );
@@ -124,6 +124,29 @@ export function NewsRow({ item, showCategory = true, active }: { item: NewsItem;
         <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
           <SourceLine item={item} />
           <div className="-mr-1.5"><Actions item={item} size="sm" /></div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** Card numerado para o ranking "Bombando agora" */
+export function HotTile({ item, rank }: { item: NewsItem; rank: number }) {
+  return (
+    <article className="group relative flex w-72 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface transition hover:bg-surface-2 sm:w-80">
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <a href={item.url} target="_blank" rel="noopener noreferrer" className="block size-full" aria-label={item.title}>
+          <Thumb item={item} className="size-full transition duration-500 group-hover:scale-105" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+          <span className="absolute bottom-1 left-3 font-display text-6xl font-extrabold leading-none text-white/95 drop-shadow-lg">{rank}</span>
+        </a>
+        <div className="absolute bottom-3 left-16 right-3 rounded-full"><span className="rounded-full bg-black/60 px-2 py-1 backdrop-blur"><CategoryTag slug={item.categories[0]} /></span></div>
+      </div>
+      <div className="flex flex-1 flex-col p-3">
+        <a href={item.url} target="_blank" rel="noopener noreferrer"><h3 className="line-clamp-3 font-display text-[15px] font-bold leading-snug">{item.title}</h3></a>
+        <div className="mt-auto pt-2">
+          <SourceLine item={item} />
+          <div className="-mx-1.5 mt-1"><Actions item={item} size="sm" /></div>
         </div>
       </div>
     </article>

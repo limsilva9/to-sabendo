@@ -1,13 +1,14 @@
-import { ArrowUpRight, Flame, MessageSquare } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { useJson } from '../lib/data';
 import { formatDate, formatDateTime } from '../lib/format';
 import { CATEGORY_BY_SLUG } from '../shared/categories';
 import type { NewsItem, Trends as TrendsData } from '../shared/types';
-import { NewsTile } from '../components/NewsCard';
+import { HotTile, NewsTile } from '../components/NewsCard';
+import { MusicShelf } from '../components/Music';
 import { Shelf } from '../components/Shelf';
 import { DataError, SectionHeader, ShelfSkeleton, Skeleton, Unavailable, UpdatedAt } from '../components/ui';
 
-const INTERNET = ['trends', 'memes', 'polemicas', 'produtos-virais', 'girias', 'influenciadores'];
+const INTERNET = ['trending-topics', 'reality-shows', 'trends', 'memes', 'polemicas', 'influenciadores', 'produtos-virais', 'girias'];
 
 function InternetShelf({ slug }: { slug: string }) {
   const c = CATEGORY_BY_SLUG[slug];
@@ -31,6 +32,7 @@ function InternetShelf({ slug }: { slug: string }) {
 
 export default function Trends() {
   const { data, error, loading } = useJson<TrendsData>('trends.json');
+  const hot = useJson<NewsItem[]>('hot.json');
   return (
     <div className="space-y-10">
       <header className="pt-2">
@@ -40,6 +42,15 @@ export default function Trends() {
       </header>
       {error && <DataError error={error} />}
       {loading && !data && <Skeleton className="h-80" />}
+
+      {hot.data && hot.data.length > 0 && (
+        <Shelf title="🔥 Bombando agora" subtitle="Ranking por número de veículos falando do assunto, buscas em alta e recência">
+          {hot.data.slice(0, 20).map((i, k) => <HotTile key={i.id} item={i} rank={k + 1} />)}
+        </Shelf>
+      )}
+
+      <MusicShelf trends={data} />
+
 
       {data && (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -90,21 +101,6 @@ export default function Trends() {
 
       {INTERNET.map((s) => <InternetShelf key={s} slug={s} />)}
 
-      {data && (
-        <section className="rounded-3xl bg-surface p-5">
-          <SectionHeader title="Em alta na tecnologia" subtitle="Hacker News (em inglês)" />
-          {data.hackerNews.ok ? (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {data.hackerNews.items.slice(0, 10).map((h) => (
-                <li key={h.hnUrl} className="rounded-2xl bg-surface-2 p-3">
-                  <a href={h.url} target="_blank" rel="noopener noreferrer" className="line-clamp-2 font-semibold hover:underline">{h.title} <ArrowUpRight className="inline size-3.5" /></a>
-                  <a href={h.hnUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-muted hover:text-ink">{h.score} pontos · <MessageSquare className="size-3" /> {h.comments}</a>
-                </li>
-              ))}
-            </ul>
-          ) : <Unavailable compact message={data.hackerNews.message ?? 'Hacker News indisponível.'} />}
-        </section>
-      )}
     </div>
   );
 }

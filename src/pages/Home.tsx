@@ -6,7 +6,8 @@ import { useJson } from '../lib/data';
 import { formatDate, formatDateTime, formatNumber, greeting, timeAgo } from '../lib/format';
 import { CATEGORY_BY_SLUG } from '../shared/categories';
 import type { Indicator, NewsItem, Trends } from '../shared/types';
-import { NewsRow, NewsTile } from '../components/NewsCard';
+import { HotTile, NewsRow, NewsTile } from '../components/NewsCard';
+import { MusicShelf } from '../components/Music';
 import { Shelf } from '../components/Shelf';
 import { StoryDeck, type Slide } from '../components/StoryDeck';
 import { DataError, ScopeTabs, SectionHeader, ShelfSkeleton, Skeleton, Unavailable, UpdatedAt, useMeta, useScoped } from '../components/ui';
@@ -59,7 +60,7 @@ function useSlides(latest: NewsItem[], indicators: Indicator[] | undefined, tren
       <div>
         <h2 className="font-display text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">O que está<br />rolando agora.</h2>
         <p className="mt-4 max-w-md text-white/85">
-          {latest.length} manchetes recentes de {totalSources} fontes. Passe os cards para o resumo rápido ou role para ver tudo.
+          Manchetes de {totalSources} fontes, do Brasil ao que bomba na internet. Passe os cards para o resumo rápido ou role para ver tudo.
         </p>
       </div>
     ),
@@ -133,11 +134,13 @@ export default function Home() {
   const { prefs } = useApp();
   const player = usePlayer();
   const latest = useJson<NewsItem[]>('latest.json');
+  const hot = useJson<NewsItem[]>('hot.json');
+  const hotScoped = useScoped(hot.data);
   const ind = useJson<{ items: Indicator[] }>('indicators.json');
   const trends = useJson<Trends>('trends.json');
   const meta = useMeta();
   const scoped = useScoped(latest.data);
-  const slides = useSlides(scoped, ind.data?.items, trends.data, prefs.interests, meta.data?.sources.filter((s) => s.ok).length ?? 0);
+  const slides = useSlides(hotScoped.length ? [...hotScoped, ...scoped] : scoped, ind.data?.items, trends.data, prefs.interests, meta.data?.sources.filter((s) => s.ok).length ?? 0);
 
   return (
     <div className="space-y-10">
@@ -152,6 +155,14 @@ export default function Home() {
       {latest.error && <DataError error={latest.error} />}
 
       {latest.loading && !latest.data ? <Skeleton className="h-[320px]" /> : slides.length > 0 && <StoryDeck slides={slides} />}
+
+      {hotScoped.length > 0 && (
+        <Shelf title="🔥 Bombando agora" subtitle="O que mais está sendo noticiado e comentado nas últimas horas" to="/tendencias">
+          {hotScoped.slice(0, 15).map((i, k) => <HotTile key={i.id} item={i} rank={k + 1} />)}
+        </Shelf>
+      )}
+
+      <MusicShelf trends={trends.data} limit={15} />
 
       {ind.data?.items.length ? (
         <Shelf title="Mercado agora" subtitle="Cotações e indicadores oficiais">

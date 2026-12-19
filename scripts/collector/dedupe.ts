@@ -42,6 +42,15 @@ export function dedupe(items: NewsItem[]): { items: NewsItem[]; removed: number 
     }
     if (dup) {
       const base = dup.item;
+      // se a versão guardada veio do Google Notícias e esta é do próprio veículo, troca pelo link direto
+      if (base.via && !it.via) {
+        const old = { source: base.source, url: base.url };
+        Object.assign(base, { url: it.url, source: it.source, sourceId: it.sourceId, summary: it.summary || base.summary, image: it.image ?? base.image, via: undefined });
+        base.alsoIn = [...(base.alsoIn ?? []), old];
+        byUrl.set(canonicalUrl(it.url), base);
+        removed++;
+        continue;
+      }
       base.categories = [...new Set([...base.categories, ...it.categories])];
       base.alsoIn = [...(base.alsoIn ?? []), { source: it.source, url: it.url }]
         .filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i)

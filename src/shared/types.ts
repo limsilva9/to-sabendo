@@ -1,6 +1,17 @@
 import type { Scope } from './categories';
 
+export type ContentKind = 'reportagem' | 'opiniao' | 'analise' | 'rumor' | 'educativo' | 'servico';
+
 export interface NewsItem {
+  /** categoria principal (também é categories[0]) */
+  primary?: string;
+  kind?: ContentKind;
+  entities?: { label: string; type: 'pessoa' | 'empresa' | 'pais' | 'instituicao' | 'nome' }[];
+  /** matérias sobre o mesmo acontecimento compartilham o eventId */
+  eventId?: string;
+  eventSize?: number;
+  /** o feed entregou a descrição cortada */
+  partial?: boolean;
   id: string;
   title: string;
   summary: string;

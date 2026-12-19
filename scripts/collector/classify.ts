@@ -29,7 +29,7 @@ const TOPICS: Record<string, Rule> = {
     inc: ['inteligencia artificial', 'ia', 'ias', 'chatgpt', 'openai', 'gemini', 'claude', 'anthropic', 'copilot', 'llm', 'chatbot*', 'deepseek', 'grok', 'xai', 'nvidia', 'chip', 'chips', 'semicondutor*', 'data center*', 'big tech*', 'apple', 'iphone', 'ipad', 'macbook', 'google', 'android', 'samsung', 'galaxy', 'microsoft', 'windows', 'whatsapp', 'zuckerberg', 'meta ai', 'hbo max', 'instagram', 'tiktok', 'youtube', 'spotify', 'elon musk', 'tesla', 'aplicativo*', 'app', 'apps', 'smartphone*', 'celular*', 'software', 'hacker*', 'ciberataque*', 'ciberseguranca', 'vazamento de dados', 'dados vazados', '5g', 'robo', 'robos', 'robotica', 'automacao', 'quantic*', 'algoritmo*', 'videogame*', 'game', 'games', 'playstation', 'ps5', 'ps6', 'xbox', 'nintendo', 'console*', 'tecnologia*', 'tech', 'startup*', 'deepfake*', 'realidade virtual', 'oculos inteligente*', 'carro eletrico', 'carros eletricos'],
   },
   'cinema-series': {
-    inc: ['filme', 'filmes', 'cinema*', 'serie', 'series', 'minisserie', 'netflix', 'hbo', 'disney+', 'prime video', 'globoplay', 'apple tv', 'paramount+', 'streaming', 'bilheteria', 'trailer', 'teaser', 'estreia*', 'estrear', 'temporada', 'episodio*', 'oscar', 'globo de ouro', 'emmy', 'cannes', 'sundance', 'diretor', 'diretora', 'roteir*', 'elenco', 'marvel', 'dc studios', 'pixar', 'dreamworks', 'animacao', 'novela', 'novelas', 'remake', 'sequencia', 'franquia', 'spin-off', 'protagonista', 'longa-metragem', 'documentario', 'sitcom', 'k-drama', 'dorama*', 'anime'],
+    inc: ['filme', 'filmes', 'cinema*', 'serie', 'series', 'minisserie', 'netflix', 'hbo', 'disney+', 'prime video', 'globoplay', 'apple tv', 'paramount+', 'streaming', 'bilheteria', 'trailer', 'teaser', 'estreia*', 'estrear', 'temporada', 'oscar', 'globo de ouro', 'emmy', 'cannes', 'sundance', 'diretor', 'diretora', 'roteir*', 'elenco', 'marvel', 'dc studios', 'pixar', 'dreamworks', 'animacao', 'novela', 'novelas', 'remake', 'sequencia', 'franquia', 'spin-off', 'protagonista', 'longa-metragem', 'documentario', 'sitcom', 'k-drama', 'dorama*', 'anime'],
     exc: [...SPORTS, 'serie de', 'uma serie', 'loteria', 'publicidade', 'campanha publicitaria', 'e-commerce'],
   },
   politica: {
@@ -104,4 +104,92 @@ export function classify(title: string, feedCategories: string[], summary = ''):
     found.delete('mundo');
   }
   return [...found];
+}
+
+// =====================================================================
+// Classificação v2: editoria + Naive Bayes + palavras + regras de contexto
+// =====================================================================
+const MUSIC_ACTIVITY = toRegex(['album', 'single', 'clipe', 'show', 'shows', 'turne', 'festival', 'musica*', 'cancao', 'faixa', 'feat', 'parada*', 'billboard', 'grammy', 'lollapalooza', 'rock in rio', 'the town', 'hit', 'lanca', 'lancamento', 'ep', 'spotify', 'streams', 'audiencia musical', 'dj', 'set', 'palco', 'cantar', 'canta', 'cantou', 'gravacao', 'estudio']);
+const PERSONAL_LIFE = toRegex(['mae', 'pai', 'filho', 'filha', 'filhos', 'esposa', 'marido', 'namorada', 'namorado', 'casamento', 'divorcio', 'mansao', 'aniversario', 'arvore de natal', 'ferias', 'dormir', 'dorme', 'gravida', 'bebe', 'familia', 'irma', 'irmao', 'romance', 'ex-mulher', 'ex-marido', 'look', 'festa']);
+const TECH_STRONG = toRegex(['inteligencia artificial', 'ia', 'chatgpt', 'openai', 'gemini', 'chip', 'chips', 'nvidia', 'app', 'aplicativo*', 'software', 'smartphone*', 'iphone', 'android', 'data center*', 'algoritmo*', 'robo', 'robos', 'tecnologia*', 'startup*', 'ciberataque*', 'hacker*', 'dados', 'plataforma', 'lancamento', 'recurso', 'atualizacao', 'games', 'game', 'console*', 'xbox', 'playstation', 'nintendo']);
+const LABOR = toRegex(['emprego*', 'vagas', 'salario*', 'mercado de trabalho', 'clt', 'demiss*', 'layoff*', 'concurso*', 'home office', 'trabalho remoto', 'estagio', 'trainee', 'curriculo', 'linkedin', 'escala 6x1', 'jornada', 'trabalhadores', 'profiss*', 'recrutamento', 'contratac*']);
+const HOMAGE = toRegex(['homenagem', 'homenageia', 'homenageado', 'homenageada', 'anos de carreira', 'trajetoria', 'selo', 'premio pelo conjunto', 'legado', 'despedida', 'aposenta dos palcos']);
+const HOME_CONTEXT = toRegex(['mansao', 'casa de', 'apartamento', 'sala de cinema', 'cinema em casa', 'cinema particular', 'poltronas', 'm2', 'metros quadrados', 'imovel', 'cobertura']);
+const FILM_STRONG = toRegex(['filme', 'filmes', 'serie', 'series', 'estreia*', 'bilheteria', 'trailer', 'elenco', 'diretor', 'diretora', 'temporada', 'oscar', 'netflix', 'streaming', 'novela', 'novelas', 'minisserie', 'documentario', 'roteir*']);
+const HOME_TIPS = toRegex(['limpeza', 'limpar', 'faxina', 'mancha*', 'truque*', 'dicas', 'dica', 'receita*', 'cozinha', 'geladeira', 'organizar', 'organizacao da casa', 'passo a passo', 'como fazer', 'aprenda', 'casa limpa', 'banheiro', 'roupa*', 'lavar', 'jardim', 'plantas']);
+
+const HARD_TOPICS = new Set(['politica', 'economia', 'investimentos', 'negocios', 'saude', 'meio-ambiente', 'ciencia-espaco', 'carreira', 'tecnologia-ia']);
+const SOFT_TOPICS = new Set(['celebridades', 'reality-shows', 'influenciadores', 'polemicas', 'memes', 'trends', 'produtos-virais', 'girias', 'moda-beleza', 'lifestyle-viagens', 'musica', 'cinema-series', 'cultura', 'esportes']);
+
+export interface Decision { primary: string; secondary?: string; categories: string[]; confidence: number }
+
+export function decide(input: {
+  title: string; summary: string; feedCategories: string[]; editoriaCat?: string; nb: Record<string, number>; scope: 'br' | 'mundo'; local?: boolean;
+}): Decision {
+  const { title, summary, feedCategories, editoriaCat, nb, scope } = input;
+  const t = normalize(title);
+  const s = normalize(summary);
+  const both = `${t} ${s}`;
+  const score: Record<string, number> = {};
+  const geoFeed = feedCategories.filter((c) => GEO.has(c));
+  const topical = feedCategories.filter((c) => !GEO.has(c));
+  const entertainmentFeed = topical.length > 0 && topical.every((c) => SOFT.has(c));
+
+  for (const r of COMPILED) {
+    if (r.exc && r.exc.test(t)) { score[r.slug] = -99; continue; }
+    let v = 0;
+    if (r.inc.test(t)) v += 2;
+    if (s && r.inc.test(s)) v += 1;
+    if (feedCategories.includes(r.slug)) v += 1;
+    if (r.slug === 'investimentos' && TICKER.test(title)) v += 2;
+    if (entertainmentFeed && SERIOUS.has(r.slug) && v < 3) v = Math.min(v, 1);
+    score[r.slug] = v;
+  }
+  if (editoriaCat && score[editoriaCat] !== -99) score[editoriaCat] = (score[editoriaCat] ?? 0) + 4;
+  // o Naive Bayes reforça, mas não cria sozinho um tema sem nenhuma evidência no texto ou na editoria
+  for (const [c, p] of Object.entries(nb)) if (p > 0.35 && (score[c] ?? 0) > 0) score[c] += 3 * p;
+
+  // --- regras de contexto ---
+  // Música só com atividade musical (vida pessoal de cantora é Celebridades)
+  if (editoriaCat !== 'musica' && !MUSIC_ACTIVITY.test(t) && !(MUSIC_ACTIVITY.test(s) && score.musica >= 3)) score.musica = Math.min(score.musica ?? 0, 0.5);
+  // Tecnologia: vida pessoal/família de empresário sem assunto técnico não é Tecnologia
+  if (PERSONAL_LIFE.test(t) && !TECH_STRONG.test(t.replace(/elon musk|zuckerberg|bill gates|jeff bezos/g, ''))) {
+    score['tecnologia-ia'] = Math.min(score['tecnologia-ia'] ?? 0, 0.5);
+    score.celebridades = (score.celebridades ?? 0) + 2;
+  }
+  // Carreira = mercado de trabalho; homenagem a artista não é Carreira
+  if (!LABOR.test(both) || HOMAGE.test(t) || entertainmentFeed) score.carreira = Math.min(score.carreira ?? 0, editoriaCat === 'carreira' ? 3 : 0.5);
+  if (HOMAGE.test(t)) score.cultura = (score.cultura ?? 0) + 1.5;
+  // Cinema/Séries: casa com sala de cinema não é Cinema
+  if (HOME_CONTEXT.test(t) && !FILM_STRONG.test(t.replace(/sala de cinema|cinema em casa|cinema particular/g, ''))) {
+    score['cinema-series'] = Math.min(score['cinema-series'] ?? 0, 0.5);
+    score.celebridades = (score.celebridades ?? 0) + 1;
+    score['lifestyle-viagens'] = (score['lifestyle-viagens'] ?? 0) + 1;
+  }
+  // Dicas de casa/receitas vão para Lifestyle
+  if (HOME_TIPS.test(t)) score['lifestyle-viagens'] = (score['lifestyle-viagens'] ?? 0) + 2.5;
+  // feed de esporte
+  if (feedCategories.includes('esportes')) score.esportes = (score.esportes ?? 0) + 3;
+
+  const ranked = Object.entries(score).filter(([, v]) => v >= 2).sort((a, b) => b[1] - a[1]);
+  const geo = scope === 'mundo' || geoFeed.includes('mundo') || editoriaCat === 'mundo' ? 'mundo' : 'brasil';
+  let primary = ranked[0]?.[0];
+  const confidence = ranked[0]?.[1] ?? 0;
+  // sem tema: feeds especializados ficam no próprio tema; os gerais, em Brasil/Mundo
+  if (!primary) primary = topical.find((x) => !HARD_TOPICS.has(x) || !entertainmentFeed) ?? geo;
+  let secondary: string | undefined;
+  const second = ranked[1];
+  // secundária só se for quase tão forte e de natureza compatível
+  if (second && second[1] >= 3 && second[1] >= 0.8 * confidence) {
+    const mixesSoftHard = (SOFT_TOPICS.has(primary) && HARD_TOPICS.has(second[0])) || (HARD_TOPICS.has(primary) && SOFT_TOPICS.has(second[0]));
+    if (!mixesSoftHard || second[1] >= confidence) secondary = second[0];
+  }
+  const cats = [primary];
+  if (secondary && secondary !== primary) cats.push(secondary);
+  // Brasil/Mundo = noticiário geral: só para assuntos "duros" (ou sem tema)
+  if (primary !== 'brasil' && primary !== 'mundo' && HARD_TOPICS.has(primary) && ranked.length) {
+    if (!cats.includes(geo)) cats.push(geo);
+  }
+  if (feedCategories.includes('trending-topics')) cats.push('trending-topics');
+  return { primary, secondary, categories: [...new Set(cats)], confidence: Math.round(confidence * 10) / 10 };
 }

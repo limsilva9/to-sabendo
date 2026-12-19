@@ -103,6 +103,8 @@ function PreviewCard({ item, anchor, onEnter, onLeave }: { item: NewsItem; ancho
         <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Em resumo</p>
         <p className="text-sm leading-relaxed">
           {brief ?? <span className="text-muted">A fonte não publicou um resumo desta notícia. Abra a matéria para ler o texto completo em {item.source}.</span>}
+          {brief && item.partial && <span className="mt-1 block text-xs text-muted">Resumo parcial: o veículo publicou só este trecho.</span>}
+          {item.eventSize && item.eventSize > 1 ? <span className="mt-1 block text-xs font-semibold text-coral">+{item.eventSize - 1} matéria(s) sobre o mesmo acontecimento</span> : null}
         </p>
         <SourceLine item={item} />
         <div className="flex items-center justify-between border-t border-line pt-2">

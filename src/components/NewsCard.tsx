@@ -53,9 +53,19 @@ export function CategoryTag({ slug }: { slug: string }) {
   );
 }
 
+const KIND_LABEL: Record<string, string> = { opiniao: 'Opinião', analise: 'Análise', rumor: 'Rumor · não confirmado', educativo: 'Explicativo', servico: 'Serviço' };
+
+export function KindBadge({ item }: { item: NewsItem }) {
+  const l = item.kind && KIND_LABEL[item.kind];
+  if (!l) return null;
+  const tone = item.kind === 'rumor' ? 'bg-amber-400/20 text-amber-600 dark:text-amber-300' : item.kind === 'opiniao' || item.kind === 'analise' ? 'bg-violet-400/20 text-violet-700 dark:text-violet-300' : 'bg-surface-2 text-muted';
+  return <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tone}`}>{l}</span>;
+}
+
 export function SourceLine({ item }: { item: NewsItem }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
+      <KindBadge item={item} />
       <span className="font-semibold text-ink/80">{item.source}</span>
       <span aria-hidden>·</span>
       <time dateTime={item.publishedAt} title={formatDateTime(item.publishedAt)}>{timeAgo(item.publishedAt)}</time>

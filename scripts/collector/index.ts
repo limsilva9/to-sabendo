@@ -10,7 +10,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { CATEGORIES } from '../../src/shared/categories';
 import type { Market, Meta, Movies, NewsItem, SourceStatus } from '../../src/shared/types';
-import { classify } from './classify';
+import { classify, decide } from './classify';
+import { editoria } from './editoria';
+import { detectKind, extractEntities, groupEvents, NaiveBayes } from './nlp';
 import { dedupe } from './dedupe';
 import { FEEDS } from './feeds';
 import { politeFetch, saveHttpCache, stats } from './http';
@@ -20,7 +22,7 @@ import { collectMarket } from './market';
 import { enrichImages } from './images';
 import { buildFameMatcher, relevanceFilter, tightenGossip } from './relevance';
 import { parseFeed } from './rss';
-import { brDate, canonicalUrl, hashId, normalize } from './text';
+import { brDate, canonicalUrl, decodeEntities, hashId, normalize, truncate } from './text';
 import { collectTrends } from './trends';
 
 const OUT = 'public/data';
@@ -50,35 +52,58 @@ function write(rel: string, data: unknown) {
   writeFileSync(p, JSON.stringify(data));
 }
 
-const BUZZ = new Set(['reality-shows', 'celebridades', 'memes', 'trends', 'trending-topics', 'polemicas', 'influenciadores', 'musica', 'produtos-virais', 'girias', 'cinema-series', 'esportes']);
 
 /**
  * "Bombando agora" — relevância calculada sem IA, só com sinais objetivos:
  * quantos veículos deram a mesma notícia (+ fontes), se cita um termo em alta no Google Trends,
  * se é de um assunto "de conversa" (realities, memes, música…) e quão recente é.
  */
+const SOFT_HOT = new Set(['celebridades', 'reality-shows', 'influenciadores', 'polemicas', 'memes', 'trends', 'produtos-virais', 'girias', 'moda-beleza', 'lifestyle-viagens']);
+const ESSENTIAL = new Set(['politica', 'economia', 'investimentos', 'mundo', 'brasil', 'saude', 'tecnologia-ia', 'ciencia-espaco', 'meio-ambiente', 'negocios', 'carreira']);
+
+/**
+ * "Bombando agora" — relevância sem IA, com sinais objetivos e COTAS editoriais:
+ * cobertura (veículos e matérias sobre o mesmo fato), busca em alta no Google, recência.
+ * Opinião/serviço ficam fora; um item por acontecimento; no máximo 25% de fofoca/entretenimento.
+ */
 function rankHot(items: NewsItem[], trendTerms: string[], fame: (t: string) => number): NewsItem[] {
   const now = Date.now();
   const terms = trendTerms.map((t) => normalize(t)).filter((t) => t.length >= 4);
-  const seenSource = new Map<string, number>();
-  return items
-    .filter((i) => now - Date.parse(i.publishedAt) < 36 * 3600_000)
+  const scored = items
+    .filter((i) => now - Date.parse(i.publishedAt) < 36 * 3600_000 && !['opiniao', 'analise', 'servico'].includes(i.kind ?? ''))
     .map((i) => {
       const title = ` ${normalize(i.title)} `;
       const hours = (now - Date.parse(i.publishedAt)) / 3600_000;
-      let score = (i.alsoIn?.length ?? 0) * 3;
-      if (terms.some((t) => title.includes(` ${t} `) || t.split(' ').length > 1 && title.includes(t))) score += 6;
-      if (i.categories.some((c) => BUZZ.has(c))) score += 3;
-      if (i.categories.includes('trending-topics')) score += 3;
+      let score = (i.alsoIn?.length ?? 0) * 3 + ((i.eventSize ?? 1) - 1) * 2;
+      if (terms.some((t) => title.includes(` ${t} `) || (t.split(' ').length > 1 && title.includes(t)))) score += 5;
+      if (ESSENTIAL.has(i.primary ?? i.categories[0])) score += 2;
+      if (i.categories.includes('trending-topics')) score += 2;
       if (i.image) score += 1;
-      if (fame(i.title) > 0) score += 5;
+      if (fame(i.title) > 0) score += 2;
+      if (i.kind === 'rumor') score -= 2;
       score *= 1 / (1 + hours / 12);
       return { ...i, score: Math.round(score * 100) / 100 };
     })
-    .sort((a, b) => b.score - a.score)
-    // no máximo 3 por veículo, para variar
-    .filter((i) => { const n = (seenSource.get(i.source) ?? 0) + 1; seenSource.set(i.source, n); return n <= 3; })
-    .slice(0, 40);
+    .sort((a, b) => b.score - a.score);
+  const out: NewsItem[] = [];
+  const perSource = new Map<string, number>();
+  const perCat = new Map<string, number>();
+  const events = new Set<string>();
+  let soft = 0;
+  for (const i of scored) {
+    if (out.length >= 40) break;
+    const cat = i.primary ?? i.categories[0];
+    if (i.eventId && events.has(i.eventId)) continue;
+    if ((perSource.get(i.source) ?? 0) >= 3 || (perCat.get(cat) ?? 0) >= Math.max(4, Math.ceil(out.length / 4))) continue;
+    const isSoft = SOFT_HOT.has(cat);
+    if (isSoft && soft >= Math.max(2, Math.floor((out.length + 1) * 0.25))) continue;
+    out.push(i);
+    if (i.eventId) events.add(i.eventId);
+    perSource.set(i.source, (perSource.get(i.source) ?? 0) + 1);
+    perCat.set(cat, (perCat.get(cat) ?? 0) + 1);
+    if (isSoft) soft++;
+  }
+  return out;
 }
 
 async function main() {
@@ -164,17 +189,37 @@ async function main() {
   const { items: unique, removed } = dedupe(merged);
   unique.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const fame = buildFameMatcher([...trends.googleTrends.items.map((t) => t.title), ...trends.wikipedia.items.slice(0, 30).map((w) => w.title)]);
-  // reclassifica tudo (inclusive o histórico) com as regras atuais
-  const feedCats = new Map(FEEDS.map((f) => [f.id, f.categories]));
+  // limpa de novo textos antigos (entidades HTML, cortes no meio da frase)
   for (const it of unique) {
+    it.title = decodeEntities(it.title).replace(/\s+/g, ' ').trim();
+    if (it.summary) {
+      it.summary = truncate(decodeEntities(it.summary));
+      it.partial = it.summary.endsWith('…') || undefined;
+    }
+  }
+
+  // classificação v2 (inclusive o histórico): editoria da URL + Naive Bayes + palavras + regras de contexto
+  const feedCats = new Map(FEEDS.map((f) => [f.id, f.categories]));
+  const eds = new Map(unique.map((it) => [it.id, editoria(it.url)]));
+  const nb = new NaiveBayes();
+  for (const it of unique) { const e = eds.get(it.id)!; if (e.cat) nb.train(it.title, it.summary, e.cat); }
+  console.log(`Classificador: Naive Bayes treinado com ${nb.size} notícias rotuladas pela editoria (${nb.labels.length} temas)`);
+  for (const it of unique) {
+    const e = eds.get(it.id)!;
     const cats = feedCats.get(it.sourceId.split(':')[0]) ?? it.categories.filter((c) => c === 'brasil' || c === 'mundo');
-    it.categories = classify(it.title, cats, it.summary);
-    if (!it.categories.length) it.categories = [it.scope === 'mundo' ? 'mundo' : 'brasil'];
+    const d = decide({ title: it.title, summary: it.summary, feedCategories: cats, editoriaCat: e.cat, nb: nb.predict(it.title, it.summary), scope: it.scope, local: e.local });
+    it.categories = d.categories;
+    it.primary = d.primary;
+    it.kind = detectKind(it.title, it.summary, e.kind);
+    it.entities = extractEntities(it.title, it.summary);
   }
   // descarta itens de fontes que saíram da lista
   const known = unique.filter((it) => feedCats.has(it.sourceId.split(':')[0]));
   const rel = relevanceFilter(known, fame);
   const gossipOut = tightenGossip(rel.kept, fame);
+  for (const it of rel.kept) it.primary = it.categories[0];
+  const events = groupEvents(rel.kept);
+  console.log(`Acontecimentos: ${events} grupos de matérias sobre o mesmo fato · opinião/análise: ${rel.kept.filter((x) => x.kind === 'opiniao' || x.kind === 'analise').length}`);
   console.log(`Relevância: ${rel.droppedCrime} ocorrências policiais removidas · ${rel.droppedLocal} locais/sites fora da lista · ${rel.droppedJunk} loterias/ofertas/podcasts · ${rel.droppedSocial} posts de redes sociais · ${gossipOut} itens sem famosos fora de Celebridades`);
   const all = rel.kept.slice(0, MAX_TOTAL);
   const img = await enrichImages(all);

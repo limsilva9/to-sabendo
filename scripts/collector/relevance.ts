@@ -6,6 +6,7 @@
  */
 import type { NewsItem } from '../../src/shared/types';
 import { normalize as normalizeText } from './text';
+import { editoria } from './editoria';
 
 /** Famosos que costumam pautar as páginas de fofoca. A lista é complementada a cada hora com os termos em alta (Google Trends e Wikipédia). */
 export const FAMOUS = [
@@ -63,7 +64,7 @@ export function relevanceFilter(items: NewsItem[], fame: (t: string) => number) 
     const t = normalizeText(i.title);
     if (JUNK.test(t)) { droppedJunk++; return false; }
     const famous = fame(i.title) > 0;
-    if (LOCAL_URL.test(i.url) && !famous && (i.alsoIn?.length ?? 0) < 3) { droppedLocal++; return false; }
+    if ((LOCAL_URL.test(i.url) || editoria(i.url).local) && !famous && (i.alsoIn?.length ?? 0) < 3) { droppedLocal++; return false; }
     if (ROUTINE_CRIME.test(t)) {
       const national = famous || FAME_WORDS.test(t) || NATIONAL_FIGURES.test(t);
       const bigCase = (i.alsoIn?.length ?? 0) >= 3;

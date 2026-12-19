@@ -6,6 +6,7 @@ const LABELS: Record<string, string> = {
   cambio: 'Câmbio e bitcoin',
   bcb: 'Indicadores do Banco Central',
   ibovespa: 'Ibovespa',
+  b3: 'Cotações B3 (ações, FIIs, ETFs)',
   googleTrends: 'Google Trends',
   wikipedia: 'Wikipédia (mais lidos)',
   music: 'Paradas musicais (Apple Music)',

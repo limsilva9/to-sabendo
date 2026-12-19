@@ -114,6 +114,7 @@ Todas foram testadas em **18/12/2026**. As de RSS responderam HTTP 200 com itens
 |---|---|---|
 | Banco Central do Brasil (SGS) | Meta Selic (432), CDI (4389), IPCA 12 m (13522) | Não |
 | AwesomeAPI | Dólar, euro e bitcoin em reais | Não |
+| B3 — COTAHIST diário (arquivo oficial) | Painel de investimentos: fechamento de todas as ações, FIIs e ETFs, maiores altas e baixas, mais negociados, volume | Não. É baixado uma vez por pregão |
 | Google Trends (RSS `trending/rss?geo=BR`) | Buscas em alta no Brasil, com notícias relacionadas | Não |
 | Wikimedia Pageviews | Artigos mais lidos da Wikipédia em português (com filtro de conteúdo adulto) | Não (exige User-Agent identificado) |
 | Apple Music (RSS oficial `rss.applemarketingtools.com`) | Top 25 músicas mais tocadas no Brasil | Não |
@@ -122,7 +123,7 @@ Todas foram testadas em **18/12/2026**. As de RSS responderam HTTP 200 com itens
 
 ### O que **não** tem fonte gratuita e autorizada (e como o app lida)
 
-- **Ibovespa em tempo real:** não existe API oficial gratuita e sem chave. O app mostra o aviso na tela de fontes.
+- **Ibovespa e IFIX em tempo real:** não existe API oficial gratuita e sem chave. O painel mostra preços de **fechamento** oficiais da B3 e o BOVA11 (ETF que acompanha o Ibovespa), sempre identificado como ETF. Cotação intradiária exigiria uma chave do brapi.dev, gratuita mas com limite de requisições.
 - **Memes, Polêmicas, Produtos virais, Gírias, Influenciadores e Trends:** não há API pública autorizada para esses temas. O Reddit, por exemplo, exige OAuth e bloqueia acesso anônimo. Essas seções juntam **notícias reais** das fontes monitoradas que citam o tema, classificadas por palavra-chave no título. Quando não há nada nos últimos 7 dias, o app diz isso claramente e **não inventa** conteúdo.
 - **Trending Topics do X/Twitter:** o X não oferece API gratuita, e copiar dados de sites terceiros violaria os termos de uso. Por isso usamos sinais autorizados: buscas em alta do Google Trends, mais lidos da Wikipédia, notícias "web reage / mais comentado" via Google Notícias e o ranking **Bombando agora**.
 - **Bombando agora:** ranking calculado sem IA, a partir de quantos veículos deram a mesma notícia, se ela cita um termo em alta no Google Trends, o tipo de assunto e a recência.

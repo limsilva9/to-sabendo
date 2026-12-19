@@ -9,13 +9,14 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CATEGORIES } from '../../src/shared/categories';
-import type { Meta, NewsItem, SourceStatus } from '../../src/shared/types';
+import type { Market, Meta, NewsItem, SourceStatus } from '../../src/shared/types';
 import { classify } from './classify';
 import { dedupe } from './dedupe';
 import { FEEDS } from './feeds';
 import { politeFetch, saveHttpCache, stats } from './http';
 import { collectIndicators } from './indicators';
 import { collectMovies } from './movies';
+import { collectMarket } from './market';
 import { parseFeed } from './rss';
 import { brDate, canonicalUrl, hashId, normalize } from './text';
 import { collectTrends } from './trends';
@@ -152,7 +153,9 @@ async function main() {
   const all = unique.slice(0, MAX_TOTAL);
 
   // 4) integrações extras
-  const [{ indicators, integrations }, trends, movies] = await Promise.all([collectIndicators(), collectTrends(), collectMovies()]);
+  const prevMarket = await readJson<Market>('market.json');
+  const [{ indicators, integrations }, trends, movies, market] = await Promise.all([collectIndicators(), collectTrends(), collectMovies(), collectMarket(prevMarket)]);
+  integrations.b3 = { ok: market.ok, message: market.ok ? `Cotações oficiais da B3 — fechamento de ${market.refDate}` : market.message ?? 'B3 indisponível', updatedAt: market.generatedAt };
   integrations.googleTrends = { ok: trends.googleTrends.ok, message: trends.googleTrends.message ?? 'Buscas em alta no Brasil (Google Trends RSS)', updatedAt: trends.generatedAt };
   integrations.wikipedia = { ok: trends.wikipedia.ok, message: trends.wikipedia.message ?? 'Mais lidos da Wikipédia em português', updatedAt: trends.generatedAt };
   integrations.music = { ok: trends.music.ok, message: trends.music.message ?? 'Top músicas do Brasil (Apple Music)', updatedAt: trends.music.updated };
@@ -182,6 +185,7 @@ async function main() {
   write('indicators.json', { generatedAt: new Date().toISOString(), items: indicators });
   write('trends.json', trends);
   write('movies.json', movies);
+  write('market.json', market);
   sources.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const meta: Meta = { generatedAt: new Date().toISOString(), totalItems: all.length, categories: catCounts, sources, integrations };
   write('meta.json', meta);

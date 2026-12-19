@@ -165,7 +165,7 @@ export default function Home() {
       <MusicShelf trends={trends.data} limit={15} />
 
       {ind.data?.items.length ? (
-        <Shelf title="Mercado agora" subtitle="Cotações e indicadores oficiais">
+        <Shelf title="Mercado agora" subtitle="Cotações e indicadores oficiais" to="/investimentos">
           {ind.data.items.map((i) => <IndicatorCard key={i.id} ind={i} />)}
         </Shelf>
       ) : ind.error ? <Unavailable compact message="Indicadores de mercado indisponíveis nesta atualização." /> : null}

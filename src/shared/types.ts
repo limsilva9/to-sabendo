@@ -97,3 +97,34 @@ export interface Movies {
   upcoming: MovieItem[];
   trending: MovieItem[];
 }
+
+/** Cotação compacta (chaves curtas para o arquivo ficar leve) */
+export interface Quote {
+  t: string; // ticker
+  n: string; // nome resumido
+  k: 'acao' | 'fii' | 'etf';
+  c: number; // fechamento
+  o: number; h: number; l: number; // abertura, máxima, mínima
+  v: number; // volume financeiro (R$)
+  tr: number; // nº de negócios
+  ch?: number; // variação % sobre o pregão anterior
+}
+
+export interface Market {
+  generatedAt: string;
+  ok: boolean;
+  message?: string;
+  source: string;
+  sourceUrl: string;
+  refDate?: string;
+  prevDate?: string;
+  summary?: { stocksVolume: number; fiisVolume: number; up: number; down: number; unchanged: number };
+  stocks: Quote[];
+  fiis: Quote[];
+  etfs: Quote[];
+  gainers: Quote[];
+  losers: Quote[];
+  mostTraded: Quote[];
+  fiisMostTraded: Quote[];
+  all: Quote[];
+}

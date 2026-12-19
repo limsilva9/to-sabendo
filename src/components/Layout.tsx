@@ -1,4 +1,4 @@
-import { Bookmark, Clapperboard, Compass, Flame, Headphones, Home, Moon, Pause, Play, Search, Settings, SkipBack, SkipForward, Sun, X } from 'lucide-react';
+import { Bookmark, CandlestickChart, Clapperboard, Compass, Flame, Headphones, Home, Moon, Pause, Play, Search, Settings, SkipBack, SkipForward, Sun, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useApp } from '../context/AppContext';
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/', label: 'Início', icon: Home },
   { to: '/explorar', label: 'Explorar', icon: Compass },
   { to: '/tendencias', label: 'Tendências', icon: Flame },
+  { to: '/investimentos', label: 'Investimentos B3', icon: CandlestickChart, desktopOnly: true },
   { to: '/cinema', label: 'Cinema e Séries', icon: Clapperboard, desktopOnly: true },
   { to: '/ouvir', label: 'Ouvir', icon: Headphones },
   { to: '/buscar', label: 'Buscar', icon: Search },

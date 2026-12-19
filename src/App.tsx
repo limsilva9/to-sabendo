@@ -15,6 +15,7 @@ const Search = lazy(() => import('./pages/Search'));
 const Favorites = lazy(() => import('./pages/Favorites'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Sources = lazy(() => import('./pages/Sources'));
+const Invest = lazy(() => import('./pages/Invest'));
 
 export default function App() {
   return (
@@ -34,6 +35,7 @@ export default function App() {
                 <Route path="favoritos" element={<Favorites />} />
                 <Route path="ajustes" element={<Settings />} />
                 <Route path="fontes" element={<Sources />} />
+                <Route path="investimentos" element={<Invest />} />
                 <Route path="*" element={<Home />} />
               </Route>
             </Routes>

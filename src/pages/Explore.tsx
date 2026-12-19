@@ -13,11 +13,18 @@ export default function Explore() {
   return (
     <div className="space-y-8">
       <h1 className="pt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Explorar</h1>
+      <div className="grid gap-3 sm:grid-cols-2">
+      <Link to="/investimentos" className="relative block overflow-hidden rounded-3xl p-6 text-white" style={{ background: 'linear-gradient(135deg,#16A34A,#0EA5E9)' }}>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">Painel</p>
+        <p className="font-display text-3xl font-extrabold">Investimentos B3</p>
+        <p className="text-white/85">Ações, FIIs, ETFs, maiores altas e baixas</p>
+      </Link>
       <Link to="/cinema" className="brand-gradient relative block overflow-hidden rounded-3xl p-6 text-white">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">Especial</p>
         <p className="font-display text-3xl font-extrabold">Cinema e Séries</p>
         <p className="text-white/85">Estreias, lançamentos e as notícias do streaming</p>
       </Link>
+      </div>
       {GROUPS.map((g) => (
         <section key={g.id}>
           <h2 className="mb-3 font-display text-xl font-bold">{g.title}</h2>

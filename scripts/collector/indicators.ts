@@ -65,6 +65,6 @@ export async function collectIndicators(): Promise<{ indicators: Indicator[]; in
     ? { ok: true, message: 'Indicadores via API pública do Banco Central', updatedAt: now }
     : { ok: bcbOk > 0, message: `Banco Central: ${bcbOk}/${SGS.length} séries obtidas nesta atualização` };
 
-  integrations.ibovespa = { ok: false, message: 'Ibovespa em tempo real não está disponível: não há API oficial gratuita e sem chave para isso.' };
+  integrations.ibovespa = { ok: false, message: 'O índice Ibovespa em si não tem fonte oficial gratuita e sem chave. O painel mostra o BOVA11, ETF que acompanha o índice, com dados oficiais da B3.' };
   return { indicators, integrations };
 }

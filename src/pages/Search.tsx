@@ -14,7 +14,7 @@ function loadCorpus() {
   if (!corpusPromise) {
     corpusPromise = loadJson<{ days: string[] }>('archive/index.json')
       .then((idx) => Promise.all(idx.days.map((d) => loadJson<NewsItem[]>(`archive/${d}.json`).catch(() => []))))
-      .then((days) => days.flat().map((item) => ({ item, text: normalize(`${item.title} ${item.summary} ${item.source}`) })));
+      .then((days) => days.flat().map((item) => ({ item, text: normalize(`${item.title} ${item.summary} ${item.source} ${(item.entities ?? []).map((e) => e.label).join(' ')} ${item.categories.map((c) => CATEGORIES.find((x) => x.slug === c)?.name ?? '').join(' ')}`) })));
     corpusPromise.catch(() => { corpusPromise = null; });
   }
   return corpusPromise;
@@ -45,6 +45,19 @@ export default function Search() {
       .slice(0, 150);
   }, [corpus, q, cat]);
   const scoped = useScoped(results);
+  // pessoas, empresas, países e instituições mais citados (nos resultados ou no acervo inteiro)
+  const entities = useMemo(() => {
+    const src = (q ? results : corpus?.map((c) => c.item)) ?? [];
+    const m = new Map<string, { label: string; type: string; n: number }>();
+    for (const i of src) for (const e of i.entities ?? []) {
+      if (e.type === 'nome') continue;
+      const k = e.label.toLowerCase();
+      const cur = m.get(k) ?? { label: e.label, type: e.type, n: 0 };
+      cur.n++; m.set(k, cur);
+    }
+    return [...m.values()].filter((e) => normalize(e.label) !== normalize(q)).sort((a, b) => b.n - a.n).slice(0, 14);
+  }, [corpus, results, q]);
+  const ICON: Record<string, string> = { pessoa: '👤', empresa: '🏢', pais: '🌎', instituicao: '🏛️' };
 
   return (
     <div className="space-y-5">
@@ -55,7 +68,7 @@ export default function Search() {
           autoFocus
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="O que você quer saber?"
+          placeholder="Assuntos, pessoas, empresas, países…"
           aria-label="Pesquisar notícias"
           className="w-full rounded-full border border-line bg-surface py-3.5 pl-12 pr-12 text-base outline-none ring-coral/50 focus:ring-2"
           type="search"
@@ -70,6 +83,14 @@ export default function Search() {
           {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
         </select>
       </div>
+      {entities.length > 0 && (
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">{q ? 'Relacionados' : 'Mais citados nos últimos 7 dias'}</p>
+          <div className="flex flex-wrap gap-2">
+            {entities.map((e) => <button key={e.label} onClick={() => setInput(e.label)} className="rounded-full bg-surface-2 px-3 py-1.5 text-sm font-semibold hover:bg-lilac hover:text-plum">{ICON[e.type]} {e.label} <span className="text-muted">{e.n}</span></button>)}
+          </div>
+        </div>
+      )}
       {error && <DataError error={error} />}
       {!corpus && !error && q && <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div>}
       {corpus && !q && <p className="text-sm text-muted">Pesquise entre {corpus.length.toLocaleString('pt-BR')} notícias dos últimos 7 dias.</p>}

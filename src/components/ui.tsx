@@ -78,6 +78,7 @@ export function UpdatedAt() {
     <Link to="/fontes" className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs text-muted hover:text-ink" title="Ver status das fontes">
       <RefreshCw className="size-3" aria-hidden />
       Atualizado {timeAgo(data.generatedAt)} · {formatDateTime(data.generatedAt)}
+      {(() => { const bad = data.sources.filter((s) => !s.ok).length; return bad ? <span className="font-semibold text-rose-500">· {bad} fonte(s) com falha</span> : null; })()}
     </Link>
   );
 }

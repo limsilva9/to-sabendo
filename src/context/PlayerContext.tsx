@@ -23,6 +23,7 @@ interface PlayerState {
 const Ctx = createContext<PlayerState | null>(null);
 
 function scriptFor(item: NewsItem): string {
+  if (item.audioScript) return item.audioScript;
   const intro = item.lang === 'en' ? `From ${item.source}.` : `Do ${item.source}.`;
   return `${intro} ${item.title}. ${item.summary ?? ''}`.replace(/…$/, '.');
 }

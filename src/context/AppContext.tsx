@@ -28,7 +28,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const isDark = prefs.theme === 'dark' || (prefs.theme === 'system' && systemDark);
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0B0B10' : '#F6F5F2');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#140D1F' : '#FAF8F2');
   }, [isDark]);
 
   const setPrefs = useCallback((patch: Partial<Prefs>) => {

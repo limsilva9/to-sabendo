@@ -138,12 +138,21 @@ export function groupEvents(items: NewsItem[]): number {
   const parent = new Map<string, string>();
   const find = (x: string): string => (parent.get(x) === x ? x : (parent.set(x, find(parent.get(x)!)), parent.get(x)!));
   const sorted = [...items].sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
-  const data = sorted.map((i) => ({
-    i,
-    t: Date.parse(i.publishedAt),
-    tok: new Set(tokens(i.title)),
-    ent: new Set((i.entities ?? []).filter((e) => e.type !== 'pais' && e.type !== 'instituicao').map((e) => normalize(e.label))),
-  }));
+  // entidades onipresentes (Lula, Trump, Brasil…) não indicam "mesmo fato"
+  const freq = new Map<string, number>();
+  for (const i of items) for (const e of i.entities ?? []) { const k = normalize(e.label); freq.set(k, (freq.get(k) ?? 0) + 1); }
+  const common = (k: string) => (freq.get(k) ?? 0) > Math.max(6, items.length * 0.02);
+  const data = sorted.map((i) => {
+    const ents = (i.entities ?? []).filter((e) => e.type !== 'pais' && e.type !== 'instituicao').map((e) => normalize(e.label));
+    const entWords = new Set(ents.flatMap((e) => e.split(' ')));
+    return {
+      i,
+      t: Date.parse(i.publishedAt),
+      // vocabulário SEM os nomes: o que aconteceu, não quem
+      tok: new Set(tokens(i.title).filter((w) => !entWords.has(w))),
+      ent: new Set(ents.filter((e) => !common(e))),
+    };
+  });
   for (const d of data) parent.set(d.i.id, d.i.id);
   for (let a = 0; a < data.length; a++) {
     for (let b = a + 1; b < data.length; b++) {
@@ -154,7 +163,7 @@ export function groupEvents(items: NewsItem[]): number {
       const overlap = inter / Math.max(1, Math.min(A.tok.size, B.tok.size));
       let sharedEnt = 0;
       for (const e of A.ent) if (B.ent.has(e)) sharedEnt++;
-      if ((sharedEnt >= 1 && overlap >= 0.34 && inter >= 2) || (overlap >= 0.5 && inter >= 3)) {
+      if ((sharedEnt >= 1 && overlap >= 0.4 && inter >= 2) || (overlap >= 0.55 && inter >= 4)) {
         parent.set(find(B.i.id), find(A.i.id));
       }
     }

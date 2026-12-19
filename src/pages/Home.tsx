@@ -157,7 +157,7 @@ export default function Home() {
       {latest.loading && !latest.data ? <Skeleton className="h-[320px]" /> : slides.length > 0 && <StoryDeck slides={slides} />}
 
       {hotScoped.length > 0 && (
-        <Shelf title="🔥 Bombando agora" subtitle="O que mais está sendo noticiado e comentado nas últimas horas" to="/tendencias">
+        <Shelf title="🔥 Bombando agora" subtitle="O que mais está sendo noticiado e comentado nas últimas horas" to="/viralizou">
           {hotScoped.slice(0, 15).map((i, k) => <HotTile key={i.id} item={i} rank={k + 1} />)}
         </Shelf>
       )}
@@ -172,7 +172,7 @@ export default function Home() {
 
       {trends.data?.googleTrends.ok && (
         <section>
-          <SectionHeader title="Em alta agora" subtitle="O que o Brasil está buscando" to="/tendencias" />
+          <SectionHeader title="Em alta agora" subtitle="O que o Brasil está buscando" to="/viralizou" />
           <div className="flex flex-wrap gap-2">
             {trends.data.googleTrends.items.slice(0, 12).map((t) => (
               <Link key={t.title} to={`/buscar?q=${encodeURIComponent(t.title)}`} className="rounded-full bg-surface px-4 py-2 text-sm font-semibold capitalize transition hover:bg-surface-2">

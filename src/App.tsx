@@ -4,7 +4,12 @@ import { AppProvider } from './context/AppContext';
 import { PlayerProvider } from './context/PlayerContext';
 import { Layout } from './components/Layout';
 import { Skeleton } from './components/ui';
-import Home from './pages/Home';
+import Today from './pages/Today';
+import { Navigate } from 'react-router-dom';
+
+const Home = lazy(() => import('./pages/Home'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Repertorio = lazy(() => import('./pages/Repertorio'));
 
 const Category = lazy(() => import('./pages/Category'));
 const Explore = lazy(() => import('./pages/Explore'));
@@ -25,10 +30,14 @@ export default function App() {
           <Suspense fallback={<Skeleton className="m-8 h-80" />}>
             <Routes>
               <Route element={<Layout />}>
-                <Route index element={<Home />} />
+                <Route index element={<Today />} />
+                <Route path="agora" element={<Home />} />
+                <Route path="viralizou" element={<Trends />} />
+                <Route path="perfil" element={<Profile />} />
+                <Route path="repertorio" element={<Repertorio />} />
                 <Route path="categoria/:slug" element={<Category />} />
                 <Route path="explorar" element={<Explore />} />
-                <Route path="tendencias" element={<Trends />} />
+                <Route path="tendencias" element={<Navigate to="/viralizou" replace />} />
                 <Route path="cinema" element={<Movies />} />
                 <Route path="ouvir" element={<Listen />} />
                 <Route path="buscar" element={<Search />} />
@@ -36,7 +45,7 @@ export default function App() {
                 <Route path="ajustes" element={<Settings />} />
                 <Route path="fontes" element={<Sources />} />
                 <Route path="investimentos" element={<Invest />} />
-                <Route path="*" element={<Home />} />
+                <Route path="*" element={<Today />} />
               </Route>
             </Routes>
           </Suspense>

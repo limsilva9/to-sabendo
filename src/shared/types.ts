@@ -30,6 +30,8 @@ export interface NewsItem {
   score?: number;
   /** outras fontes que publicaram a mesma notícia (deduplicação) */
   alsoIn?: { source: string; url: string }[];
+  /** texto de áudio pronto (edição diária: inclui contexto) */
+  audioScript?: string;
 }
 
 export interface SourceStatus {
@@ -162,3 +164,28 @@ export interface Market {
   fiisMostTraded: Quote[];
   all: Quote[];
 }
+
+// ---------- Sua Dose Diária ----------
+export interface EditionItem {
+  id: string; section: string; sectionTitle: string;
+  title: string; url: string; source: string; via?: string; publishedAt: string; image?: string;
+  category: string; kind: ContentKind;
+  /** nº de veículos que noticiaram o acontecimento */
+  outlets: number;
+  related: { title: string; url: string; source: string }[];
+  oQueAconteceu?: string; partial?: boolean;
+  concept?: string; contexto?: string; porQueImporta?: string; eEuComIsso?: string; praRenderAssunto?: string;
+  fofoca?: { qual?: string; comoComecou?: string; quem?: string[]; porQueViralizou?: string; confirmado?: string };
+  /** quando não há dados suficientes, o motivo é informado */
+  limitation?: string;
+  readMinutes: number;
+}
+export interface EditionQuiz { pergunta: string; opcoes: [string, string, string]; resposta: 0 | 1 | 2; explicacao: string; fonte: string }
+export interface Edition {
+  id: string; kind: 'manha' | 'noite'; date: string; title: string; generatedAt: string; totalMinutes: number;
+  items: EditionItem[];
+  render: { conceptId: string; termo: string; oQueE: string; porQueImporta: string; curiosidade: string };
+  quiz: EditionQuiz[];
+  note?: string;
+}
+export interface EditionIndex { editions: { id: string; kind: 'manha' | 'noite'; date: string; title: string; items: number; totalMinutes: number }[] }

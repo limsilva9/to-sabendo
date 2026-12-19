@@ -1,4 +1,4 @@
-import { Bookmark, CandlestickChart, Clapperboard, Compass, Flame, Headphones, Home, Moon, Pause, Play, Search, Settings, SkipBack, SkipForward, Sun, X } from 'lucide-react';
+import { Bookmark, CandlestickChart, Clapperboard, Compass, Flame, Gauge, Headphones, Home, Moon, Newspaper, Pause, Play, Search, Settings, SkipBack, SkipForward, Sparkles, Sun, UserRound, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useApp } from '../context/AppContext';
@@ -9,13 +9,16 @@ import { Thumb } from './NewsCard';
 import { Onboarding } from './Onboarding';
 
 const NAV = [
-  { to: '/', label: 'Início', icon: Home },
+  { to: '/', label: 'Hoje', icon: Home },
   { to: '/explorar', label: 'Explorar', icon: Compass },
-  { to: '/tendencias', label: 'Tendências', icon: Flame },
-  { to: '/investimentos', label: 'Investimentos B3', icon: CandlestickChart, desktopOnly: true },
-  { to: '/cinema', label: 'Cinema e Séries', icon: Clapperboard, desktopOnly: true },
+  { to: '/viralizou', label: 'Viralizou', icon: Flame },
   { to: '/ouvir', label: 'Ouvir', icon: Headphones },
-  { to: '/buscar', label: 'Buscar', icon: Search },
+  { to: '/perfil', label: 'Perfil', icon: UserRound },
+  { to: '/cinema', label: 'Cinema e Séries', icon: Clapperboard, desktopOnly: true },
+  { to: '/agora', label: 'Tudo agora', icon: Newspaper, desktopOnly: true },
+  { to: '/repertorio', label: 'Pra render assunto', icon: Sparkles, desktopOnly: true },
+  { to: '/investimentos', label: 'Investimentos B3', icon: CandlestickChart, desktopOnly: true },
+  { to: '/buscar', label: 'Buscar', icon: Search, desktopOnly: true },
 ];
 
 function ThemeButton() {
@@ -72,7 +75,7 @@ function MobileTopBar() {
     <header className="pt-safe sticky top-0 z-30 flex items-center justify-between bg-bg/85 px-4 py-2 backdrop-blur-xl md:hidden">
       <Logo />
       <div className="flex items-center">
-        <NavLink to="/favoritos" className="grid size-10 place-items-center rounded-full hover:bg-surface-2" aria-label="Favoritos"><Bookmark className="size-5" /></NavLink>
+        <NavLink to="/buscar" className="grid size-10 place-items-center rounded-full hover:bg-surface-2" aria-label="Buscar"><Search className="size-5" /></NavLink>
         <ThemeButton />
         <NavLink to="/ajustes" className="grid size-10 place-items-center rounded-full hover:bg-surface-2" aria-label="Ajustes"><Settings className="size-5" /></NavLink>
       </div>
@@ -95,8 +98,10 @@ function BottomNav() {
   );
 }
 
+const RATES = [0.8, 1, 1.25, 1.5, 2];
 function PlayerBar() {
   const p = usePlayer();
+  const { prefs, setPrefs } = useApp();
   if (!p.current) return null;
   const c = p.current;
   return (
@@ -119,6 +124,7 @@ function PlayerBar() {
           <button onClick={p.toggle} className="grid size-10 place-items-center rounded-full bg-ink text-bg transition hover:scale-105" aria-label={p.playing ? 'Pausar' : 'Ouvir'}>
             {p.playing ? <Pause className="size-5" fill="currentColor" /> : <Play className="size-5 translate-x-px" fill="currentColor" />}
           </button>
+          <button onClick={() => setPrefs({ rate: RATES[(RATES.indexOf(prefs.rate) + 1) % RATES.length] ?? 1 })} className="flex h-9 items-center gap-1 rounded-full px-2 text-xs font-extrabold tabular-nums hover:bg-surface" aria-label="Velocidade da voz" title="Velocidade (vale a partir da próxima frase)"><Gauge className="size-4" />{String(prefs.rate).replace('.', ',')}x</button>
           <button onClick={p.next} disabled={p.index >= p.queue.length - 1} className="grid size-9 place-items-center rounded-full hover:bg-surface disabled:opacity-30" aria-label="Próxima"><SkipForward className="size-5" /></button>
           <button onClick={p.stop} className="hidden size-9 place-items-center rounded-full text-muted hover:bg-surface sm:grid" aria-label="Fechar player" title="Parar"><X className="size-4" /></button>
         </div>

@@ -9,7 +9,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CATEGORIES } from '../../src/shared/categories';
-import type { Market, Meta, Movies, NewsItem, SourceStatus } from '../../src/shared/types';
+import type { Edition, EditionIndex, Market, Meta, Movies, NewsItem, SourceStatus } from '../../src/shared/types';
+import { brNow, buildEdition } from './edition';
 import { classify, decide } from './classify';
 import { editoria } from './editoria';
 import { detectKind, extractEntities, groupEvents, NaiveBayes } from './nlp';
@@ -217,7 +218,12 @@ async function main() {
   const known = unique.filter((it) => feedCats.has(it.sourceId.split(':')[0]));
   const rel = relevanceFilter(known, fame);
   const gossipOut = tightenGossip(rel.kept, fame);
-  for (const it of rel.kept) it.primary = it.categories[0];
+  const staticFame = buildFameMatcher([]);
+  for (const it of rel.kept) {
+    // famoso (artista, atleta, influenciador) em Brasil/Mundo sem assunto de política/economia → Celebridades
+    if ((it.categories[0] === 'brasil' || it.categories[0] === 'mundo') && it.categories.length === 1 && staticFame(it.title) > 0 && it.kind !== 'opiniao') it.categories = ['celebridades'];
+    it.primary = it.categories[0];
+  }
   const events = groupEvents(rel.kept);
   console.log(`Acontecimentos: ${events} grupos de matérias sobre o mesmo fato · opinião/análise: ${rel.kept.filter((x) => x.kind === 'opiniao' || x.kind === 'analise').length}`);
   console.log(`Relevância: ${rel.droppedCrime} ocorrências policiais removidas · ${rel.droppedLocal} locais/sites fora da lista · ${rel.droppedJunk} loterias/ofertas/podcasts · ${rel.droppedSocial} posts de redes sociais · ${gossipOut} itens sem famosos fora de Celebridades`);
@@ -245,6 +251,35 @@ async function main() {
   for (const d of days) write(`archive/${d}.json`, byDay.get(d));
   write('archive/index.json', { days });
   write('latest.json', all.slice(0, LATEST_MAX));
+  // Sua Dose Diária: congela a edição da manhã (>= 6h) e o giro da noite (>= 19h); mantém as anteriores
+  const edIndex = (await readJson<EditionIndex>('edicoes/index.json'))?.editions ?? [];
+  const kept: EditionIndex['editions'] = [];
+  const prevIds = new Set<string>();
+  for (const e of edIndex.slice(0, 60)) {
+    const ed = await readJson<Edition>(`edicoes/${e.id}.json`);
+    if (!ed) continue;
+    write(`edicoes/${e.id}.json`, ed);
+    kept.push(e);
+    if (Date.now() - Date.parse(ed.generatedAt) < 30 * 3600_000) ed.items.forEach((x) => prevIds.add(x.id));
+  }
+  const { date: today, hour } = brNow();
+  const due: ('manha' | 'noite')[] = [];
+  if (hour >= 6 && !kept.some((e) => e.id === `${today}-manha`)) due.push('manha');
+  if (hour >= 19 && !kept.some((e) => e.id === `${today}-noite`)) due.push('noite');
+  // primeira execução de madrugada: gera o giro da noite ANTERIOR, para não ocupar o de hoje
+  const yesterday = new Date(Date.parse(today) - 86400_000).toISOString().slice(0, 10);
+  const backfill = !kept.length && !due.length;
+  if (backfill) due.push('noite');
+  for (const kind of due) {
+    const ed = buildEdition(kind, all, trends, market, prevIds, backfill ? yesterday : today);
+    ed.items.forEach((x) => prevIds.add(x.id));
+    write(`edicoes/${ed.id}.json`, ed);
+    kept.unshift({ id: ed.id, kind, date: ed.date, title: ed.title, items: ed.items.length, totalMinutes: ed.totalMinutes });
+    console.log(`Edição ${ed.id}: ${ed.items.length} acontecimentos, ~${ed.totalMinutes} min, quiz com ${ed.quiz.length} perguntas`);
+  }
+  kept.sort((a, b) => b.id.localeCompare(a.id));
+  write('edicoes/index.json', { editions: kept.slice(0, 60) });
+
   write('hot.json', rankHot(all, trends.googleTrends.items.map((t) => t.title), fame));
   write('indicators.json', { generatedAt: new Date().toISOString(), items: indicators });
   write('trends.json', trends);

@@ -1,4 +1,5 @@
 import { Flame } from 'lucide-react';
+import { useState } from 'react';
 import { useJson } from '../lib/data';
 import { formatDate, formatDateTime } from '../lib/format';
 import { CATEGORY_BY_SLUG } from '../shared/categories';
@@ -8,7 +9,22 @@ import { MusicShelf } from '../components/Music';
 import { Shelf } from '../components/Shelf';
 import { DataError, SectionHeader, ShelfSkeleton, Skeleton, Unavailable, UpdatedAt } from '../components/ui';
 
-const INTERNET = ['trending-topics', 'reality-shows', 'trends', 'memes', 'polemicas', 'influenciadores', 'produtos-virais', 'girias'];
+const TABS = [
+  { id: 'tt', label: 'Trending Topics' },
+  { id: 'trends', label: 'Trends do momento', slug: 'trends' },
+  { id: 'memes', label: 'Memes', slug: 'memes' },
+  { id: 'polemicas', label: 'Polêmicas', slug: 'polemicas' },
+  { id: 'produtos', label: 'Produtos virais', slug: 'produtos-virais' },
+  { id: 'girias', label: 'Gírias e expressões', slug: 'girias' },
+  { id: 'realities', label: 'Realities', slug: 'reality-shows' },
+  { id: 'influ', label: 'Influenciadores', slug: 'influenciadores' },
+] as const;
+
+export function Measured({ real }: { real: boolean }) {
+  return real
+    ? <span className="inline-flex items-center gap-1 rounded-full bg-lime px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-plum">📊 Medido por dados reais</span>
+    : <span className="inline-flex items-center gap-1 rounded-full bg-lilac px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-plum">📰 Estimado pela cobertura da imprensa</span>;
+}
 
 function InternetShelf({ slug }: { slug: string }) {
   const c = CATEGORY_BY_SLUG[slug];
@@ -17,7 +33,7 @@ function InternetShelf({ slug }: { slug: string }) {
   return (
     <div>
       {data && data.length > 0 ? (
-        <Shelf title={c.name} to={`/categoria/${slug}`} subtitle="Notícias das fontes monitoradas que citam o tema">
+        <Shelf title={c.name} to={`/categoria/${slug}`} subtitle="Matérias de veículos reais sobre o tema. A popularidade é estimada pelo número de veículos que noticiaram." action={<Measured real={false} />}>
           {data.slice(0, 12).map((i) => <NewsTile key={i.id} item={i} />)}
         </Shelf>
       ) : (
@@ -33,29 +49,38 @@ function InternetShelf({ slug }: { slug: string }) {
 export default function Trends() {
   const { data, error, loading } = useJson<TrendsData>('trends.json');
   const hot = useJson<NewsItem[]>('hot.json');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('tt');
+  const current = TABS.find((x) => x.id === tab)!;
   return (
     <div className="space-y-10">
       <header className="pt-2">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-coral/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-coral"><Flame className="size-3.5" /> Tendências e memes</p>
-        <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">O que a internet<br className="sm:hidden" /> está falando</h1>
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1 text-xs font-bold uppercase tracking-wider text-plum"><Flame className="size-3.5" /> Viralizou</p>
+        <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-6xl">O que a internet<br className="sm:hidden" /> está falando</h1>
+        <p className="mt-2 max-w-xl text-sm text-muted">Separamos o que é <strong>medido</strong> (buscas no Google, páginas mais lidas da Wikipédia, paradas de música) do que é <strong>estimado</strong> pelo número de veículos que noticiaram. Trending Topics do X não entram: a API é paga.</p>
         <div className="mt-3"><UpdatedAt /></div>
       </header>
       {error && <DataError error={error} />}
       {loading && !data && <Skeleton className="h-80" />}
 
-      {hot.data && hot.data.length > 0 && (
-        <Shelf title="🔥 Bombando agora" subtitle="Ranking por número de veículos falando do assunto, buscas em alta e recência">
+      <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" aria-label="Seções do Viralizou">
+        {TABS.map((x) => <button key={x.id} onClick={() => setTab(x.id)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${tab === x.id ? 'bg-ink text-bg' : 'bg-surface-2 text-muted hover:text-ink'}`}>{x.label}</button>)}
+      </nav>
+
+      {'slug' in current && <InternetShelf key={current.slug} slug={current.slug} />}
+
+      {tab === 'tt' && hot.data && hot.data.length > 0 && (
+        <Shelf title="🔥 Bombando agora" subtitle="Ranking por número de veículos falando do assunto, buscas em alta e recência" action={<Measured real={false} />}>
           {hot.data.slice(0, 20).map((i, k) => <HotTile key={i.id} item={i} rank={k + 1} />)}
         </Shelf>
       )}
 
-      <MusicShelf trends={data} />
+      {tab === 'tt' && <MusicShelf trends={data} />}
 
-
-      {data && (
+      {tab === 'tt' && data && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-3xl bg-surface p-5">
-            <SectionHeader title="Trending Topics" subtitle="Buscas em alta no Brasil · Google Trends" />
+            <SectionHeader title="Buscas em alta" subtitle="Google Trends · Brasil" action={<Measured real />} />
+            <p className="-mt-1 mb-2 text-xs text-muted">Abaixo de cada termo, as matérias que o Google associa a ele explicam a origem do assunto.</p>
             {data.googleTrends.ok ? (
               <ol className="divide-y divide-line">
                 {data.googleTrends.items.slice(0, 12).map((t, k) => (
@@ -80,7 +105,7 @@ export default function Trends() {
           </section>
 
           <section className="rounded-3xl bg-surface p-5">
-            <SectionHeader title="Mais lidos da Wikipédia" subtitle={data.wikipedia.date ? `Em português, dia ${formatDate(data.wikipedia.date)}` : 'Em português'} />
+            <SectionHeader title="Mais lidos da Wikipédia" subtitle={data.wikipedia.date ? `Em português, dia ${formatDate(data.wikipedia.date)}` : 'Em português'} action={<Measured real />} />
             {data.wikipedia.ok ? (
               <ol className="divide-y divide-line">
                 {data.wikipedia.items.slice(0, 12).map((w, k) => (
@@ -99,7 +124,6 @@ export default function Trends() {
         </div>
       )}
 
-      {INTERNET.map((s) => <InternetShelf key={s} slug={s} />)}
 
     </div>
   );
